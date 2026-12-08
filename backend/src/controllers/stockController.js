@@ -60,7 +60,32 @@ async function stockIn(req, res, next) {
   }
 }
 
-module.exports = { stockIn, stockOut, adjustStock };
+module.exports = { stockIn, stockOut, adjustStock, getTransactions };
+
+/**
+ * @desc    Get inventory transaction history
+ * @route   GET /api/stock/transactions
+ */
+async function getTransactions(req, res, next) {
+  try {
+    const filter = {};
+    if (req.query.type && ['IN', 'OUT', 'ADJUSTMENT'].includes(req.query.type)) {
+      filter.type = req.query.type;
+    }
+
+    const transactions = await StockTransaction.find(filter)
+      .populate('product', 'name sku unit')
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      count: transactions.length,
+      data: transactions,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
 
 /**
  * @desc    Adjust product stock to a specific quantity

@@ -10,6 +10,7 @@ import StockAdjustment from './pages/StockAdjustment'
 import StockIn from './pages/StockIn'
 import StockOut from './pages/StockOut'
 import Suppliers from './pages/Suppliers'
+import TransactionHistory from './pages/TransactionHistory'
 
 function App() {
   return (
@@ -23,6 +24,7 @@ function App() {
           <Route path="/stock-in" element={<StockIn />} />
           <Route path="/stock-out" element={<StockOut />} />
           <Route path="/stock-adjustment" element={<StockAdjustment />} />
+          <Route path="/transactions" element={<TransactionHistory />} />
           <Route path="/categories" element={<Categories />} />
           <Route path="/suppliers" element={<Suppliers />} />
           <Route path="/reports" element={<Reports />} />
