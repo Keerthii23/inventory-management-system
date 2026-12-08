@@ -9,6 +9,7 @@ import Reports from './pages/Reports'
 import StockAdjustment from './pages/StockAdjustment'
 import StockIn from './pages/StockIn'
 import StockOut from './pages/StockOut'
+import SupplierDetails from './pages/SupplierDetails'
 import Suppliers from './pages/Suppliers'
 import TransactionHistory from './pages/TransactionHistory'
 
@@ -27,6 +28,7 @@ function App() {
           <Route path="/transactions" element={<TransactionHistory />} />
           <Route path="/categories" element={<Categories />} />
           <Route path="/suppliers" element={<Suppliers />} />
+          <Route path="/suppliers/:id" element={<SupplierDetails />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
