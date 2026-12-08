@@ -1,0 +1,208 @@
+const mongoose = require('mongoose');
+const Supplier = require('../models/Supplier');
+
+function isValidObjectId(id) {
+  return mongoose.Types.ObjectId.isValid(id);
+}
+
+/**
+ * @desc    Get all suppliers
+ * @route   GET /api/suppliers
+ */
+async function getSuppliers(req, res, next) {
+  try {
+    const suppliers = await Supplier.find().sort({ name: 1 });
+    return res.status(200).json({
+      success: true,
+      count: suppliers.length,
+      data: suppliers,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+/**
+ * @desc    Get supplier by ID
+ * @route   GET /api/suppliers/:id
+ */
+async function getSupplierById(req, res, next) {
+  try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid supplier ID',
+      });
+    }
+
+    const supplier = await Supplier.findById(req.params.id);
+    if (!supplier) {
+      return res.status(404).json({
+        success: false,
+        message: 'Supplier not found',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: supplier,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+/**
+ * @desc    Create a new supplier
+ * @route   POST /api/suppliers
+ */
+async function createSupplier(req, res, next) {
+  try {
+    const name = req.body.name ? String(req.body.name).trim() : '';
+    if (!name) {
+      return res.status(400).json({
+        success: false,
+        message: 'Supplier name is required',
+      });
+    }
+
+    const email = req.body.email ? String(req.body.email).trim() : '';
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a valid email address',
+      });
+    }
+
+    const supplier = await Supplier.create({
+      name,
+      contactPerson: req.body.contactPerson
+        ? String(req.body.contactPerson).trim()
+        : '',
+      email,
+      phone: req.body.phone ? String(req.body.phone).trim() : '',
+      address: req.body.address ? String(req.body.address).trim() : '',
+      notes: req.body.notes ? String(req.body.notes).trim() : '',
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: 'Supplier created successfully',
+      data: supplier,
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: 'A supplier with this name already exists',
+      });
+    }
+    return next(error);
+  }
+}
+
+/**
+ * @desc    Update a supplier
+ * @route   PUT /api/suppliers/:id
+ */
+async function updateSupplier(req, res, next) {
+  try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid supplier ID',
+      });
+    }
+
+    const name = req.body.name ? String(req.body.name).trim() : '';
+    if (!name) {
+      return res.status(400).json({
+        success: false,
+        message: 'Supplier name is required',
+      });
+    }
+
+    const email = req.body.email ? String(req.body.email).trim() : '';
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a valid email address',
+      });
+    }
+
+    const supplier = await Supplier.findByIdAndUpdate(
+      req.params.id,
+      {
+        name,
+        contactPerson: req.body.contactPerson
+          ? String(req.body.contactPerson).trim()
+          : '',
+        email,
+        phone: req.body.phone ? String(req.body.phone).trim() : '',
+        address: req.body.address ? String(req.body.address).trim() : '',
+        notes: req.body.notes ? String(req.body.notes).trim() : '',
+      },
+      { new: true, runValidators: true }
+    );
+
+    if (!supplier) {
+      return res.status(404).json({
+        success: false,
+        message: 'Supplier not found',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Supplier updated successfully',
+      data: supplier,
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: 'A supplier with this name already exists',
+      });
+    }
+    return next(error);
+  }
+}
+
+/**
+ * @desc    Delete a supplier
+ * @route   DELETE /api/suppliers/:id
+ */
+async function deleteSupplier(req, res, next) {
+  try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid supplier ID',
+      });
+    }
+
+    const supplier = await Supplier.findByIdAndDelete(req.params.id);
+    if (!supplier) {
+      return res.status(404).json({
+        success: false,
+        message: 'Supplier not found',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Supplier deleted successfully',
+      data: supplier,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+module.exports = {
+  getSuppliers,
+  getSupplierById,
+  createSupplier,
+  updateSupplier,
+  deleteSupplier,
+};
