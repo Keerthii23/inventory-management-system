@@ -3,6 +3,7 @@ import MainLayout from './components/MainLayout'
 import AddProduct from './pages/AddProduct'
 import Categories from './pages/Categories'
 import Dashboard from './pages/Dashboard'
+import EditProduct from './pages/EditProduct'
 import Products from './pages/Products'
 import Reports from './pages/Reports'
 import Suppliers from './pages/Suppliers'
@@ -15,6 +16,7 @@ function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/products" element={<Products />} />
           <Route path="/products/add" element={<AddProduct />} />
+          <Route path="/products/edit/:id" element={<EditProduct />} />
           <Route path="/categories" element={<Categories />} />
           <Route path="/suppliers" element={<Suppliers />} />
           <Route path="/reports" element={<Reports />} />
