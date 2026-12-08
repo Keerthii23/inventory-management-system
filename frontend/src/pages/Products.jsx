@@ -102,6 +102,7 @@ function Products() {
                   <th>Price</th>
                   <th>Quantity</th>
                   <th>Status</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -126,6 +127,14 @@ function Products() {
                         <span className={`status-badge ${status.className}`}>
                           {status.label}
                         </span>
+                      </td>
+                      <td>
+                        <Link
+                          to={`/products/edit/${product._id}`}
+                          className="card-link"
+                        >
+                          Edit
+                        </Link>
                       </td>
                     </tr>
                   )

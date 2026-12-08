@@ -11,6 +11,17 @@ export async function getProducts() {
   return data
 }
 
+export async function getProductById(id) {
+  const response = await fetch(`${API_BASE_URL}/api/products/${id}`)
+  const data = await response.json()
+
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to fetch product')
+  }
+
+  return data
+}
+
 export async function addProduct(productData) {
   const response = await fetch(`${API_BASE_URL}/api/products`, {
     method: 'POST',
@@ -24,6 +35,24 @@ export async function addProduct(productData) {
 
   if (!response.ok) {
     throw new Error(data.message || 'Failed to add product')
+  }
+
+  return data
+}
+
+export async function updateProduct(id, productData) {
+  const response = await fetch(`${API_BASE_URL}/api/products/${id}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(productData),
+  })
+
+  const data = await response.json()
+
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to update product')
   }
 
   return data
