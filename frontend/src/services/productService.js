@@ -57,3 +57,17 @@ export async function updateProduct(id, productData) {
 
   return data
 }
+
+export async function deleteProduct(id) {
+  const response = await fetch(`${API_BASE_URL}/api/products/${id}`, {
+    method: 'DELETE',
+  })
+
+  const data = await response.json()
+
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to delete product')
+  }
+
+  return data
+}

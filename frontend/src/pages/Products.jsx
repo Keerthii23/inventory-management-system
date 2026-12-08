@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getProducts } from '../services/productService'
+import { deleteProduct, getProducts } from '../services/productService'
 
 function getStockStatus(quantity, reorderLevel) {
   if (quantity <= 0) {
@@ -16,6 +16,26 @@ function Products() {
   const [products, setProducts] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
+  const [actionError, setActionError] = useState('')
+  const [deletingId, setDeletingId] = useState(null)
+
+  async function handleDelete(product) {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${product.name}"?`
+    )
+    if (!confirmed) return
+
+    setActionError('')
+    setDeletingId(product._id)
+    try {
+      await deleteProduct(product._id)
+      setProducts((prev) => prev.filter((item) => item._id !== product._id))
+    } catch (err) {
+      setActionError(err.message || 'Failed to delete product')
+    } finally {
+      setDeletingId(null)
+    }
+  }
 
   async function loadProducts() {
     setIsLoading(true)
@@ -91,6 +111,11 @@ function Products() {
 
       {!isLoading && !error && products.length > 0 && (
         <div className="card">
+          {actionError && (
+            <div className="alert alert-danger" role="alert">
+              {actionError}
+            </div>
+          )}
           <div className="table-responsive">
             <table className="data-table">
               <thead>
@@ -129,12 +154,24 @@ function Products() {
                         </span>
                       </td>
                       <td>
-                        <Link
-                          to={`/products/edit/${product._id}`}
-                          className="card-link"
-                        >
-                          Edit
-                        </Link>
+                        <div className="table-actions">
+                          <Link
+                            to={`/products/edit/${product._id}`}
+                            className="card-link"
+                          >
+                            Edit
+                          </Link>
+                          <button
+                            type="button"
+                            className="btn-link-danger"
+                            onClick={() => handleDelete(product)}
+                            disabled={deletingId === product._id}
+                          >
+                            {deletingId === product._id
+                              ? 'Deleting...'
+                              : 'Delete'}
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   )
