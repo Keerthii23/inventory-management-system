@@ -1,11 +1,25 @@
-import './App.css'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import MainLayout from './components/MainLayout'
+import Categories from './pages/Categories'
+import Dashboard from './pages/Dashboard'
+import Products from './pages/Products'
+import Reports from './pages/Reports'
+import Suppliers from './pages/Suppliers'
 
 function App() {
   return (
-    <main className="app-container">
-      <h1>Inventory Management System</h1>
-      <p>Initial project setup complete.</p>
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<MainLayout />}>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/products" element={<Products />} />
+          <Route path="/categories" element={<Categories />} />
+          <Route path="/suppliers" element={<Suppliers />} />
+          <Route path="/reports" element={<Reports />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   )
 }
 
