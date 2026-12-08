@@ -28,6 +28,11 @@ const productSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    supplierId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Supplier',
+      default: null,
+    },
     price: {
       type: Number,
       required: [true, 'Product price is required'],
@@ -57,5 +62,6 @@ const productSchema = new mongoose.Schema(
 
 productSchema.index({ name: 1 });
 productSchema.index({ category: 1 });
+productSchema.index({ supplierId: 1 });
 
 module.exports = mongoose.model('Product', productSchema);

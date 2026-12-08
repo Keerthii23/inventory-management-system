@@ -1,13 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { addProduct } from '../services/productService'
+import { getSuppliers } from '../services/supplierService'
 
 const INITIAL_FORM_STATE = {
   name: '',
   sku: '',
   description: '',
   category: '',
-  supplier: '',
+  supplierId: '',
   price: '',
   quantity: '',
   reorderLevel: '10',
@@ -17,10 +18,23 @@ const INITIAL_FORM_STATE = {
 function AddProduct() {
   const navigate = useNavigate()
   const [formData, setFormData] = useState(INITIAL_FORM_STATE)
+  const [suppliers, setSuppliers] = useState([])
   const [errors, setErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [apiError, setApiError] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
+
+  useEffect(() => {
+    let cancelled = false
+    getSuppliers()
+      .then((result) => {
+        if (!cancelled) setSuppliers(result.data || [])
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   function handleChange(event) {
     const { name, value } = event.target
@@ -84,7 +98,7 @@ function AddProduct() {
         sku: formData.sku.trim(),
         description: formData.description.trim(),
         category: formData.category.trim(),
-        supplier: formData.supplier.trim(),
+        supplierId: formData.supplierId || null,
         price: Number(formData.price),
         quantity: Number(formData.quantity),
         reorderLevel:
@@ -187,18 +201,23 @@ function AddProduct() {
             </div>
 
             <div className="form-group">
-              <label htmlFor="supplier" className="form-label">
+              <label htmlFor="supplierId" className="form-label">
                 Supplier
               </label>
-              <input
-                id="supplier"
-                name="supplier"
-                type="text"
-                className="input"
-                placeholder="e.g. Apex Logistics Supply"
-                value={formData.supplier}
+              <select
+                id="supplierId"
+                name="supplierId"
+                className="select"
+                value={formData.supplierId}
                 onChange={handleChange}
-              />
+              >
+                <option value="">Select a supplier (optional)</option>
+                {suppliers.map((sup) => (
+                  <option key={sup._id} value={sup._id}>
+                    {sup.name}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="form-group">

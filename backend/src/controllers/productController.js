@@ -1,8 +1,33 @@
 const mongoose = require('mongoose');
 const Product = require('../models/Product');
+const Supplier = require('../models/Supplier');
 
 function isValidObjectId(id) {
   return mongoose.Types.ObjectId.isValid(id);
+}
+
+async function resolveSupplierFields(body) {
+  if (!body.supplierId) {
+    return {
+      supplierId: null,
+      supplier: body.supplier ? String(body.supplier).trim() : '',
+    };
+  }
+  if (!isValidObjectId(body.supplierId)) {
+    const err = new Error('Invalid supplier ID');
+    err.statusCode = 400;
+    throw err;
+  }
+  const supplierDoc = await Supplier.findById(body.supplierId);
+  if (!supplierDoc) {
+    const err = new Error('Selected supplier not found');
+    err.statusCode = 404;
+    throw err;
+  }
+  return {
+    supplierId: supplierDoc._id,
+    supplier: supplierDoc.name,
+  };
 }
 
 /**
@@ -58,13 +83,23 @@ async function getProductById(req, res, next) {
  */
 async function createProduct(req, res, next) {
   try {
-    const product = await Product.create(req.body);
+    const supplierFields = await resolveSupplierFields(req.body);
+    const product = await Product.create({
+      ...req.body,
+      ...supplierFields,
+    });
     return res.status(201).json({
       success: true,
       message: 'Product created successfully',
       data: product,
     });
   } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
+    }
     if (error.code === 11000) {
       return res.status(409).json({
         success: false,
@@ -97,10 +132,15 @@ async function updateProduct(req, res, next) {
       });
     }
 
-    const product = await Product.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true,
-    });
+    const supplierFields = await resolveSupplierFields(req.body);
+    const product = await Product.findByIdAndUpdate(
+      req.params.id,
+      { ...req.body, ...supplierFields },
+      {
+        new: true,
+        runValidators: true,
+      }
+    );
 
     if (!product) {
       return res.status(404).json({
@@ -115,6 +155,12 @@ async function updateProduct(req, res, next) {
       data: product,
     });
   } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
+    }
     if (error.code === 11000) {
       return res.status(409).json({
         success: false,

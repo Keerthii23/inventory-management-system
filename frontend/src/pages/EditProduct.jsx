@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { getProductById, updateProduct } from '../services/productService'
+import { getSuppliers } from '../services/supplierService'
 
 function EditProduct() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const [suppliers, setSuppliers] = useState([])
   const [formData, setFormData] = useState({
     name: '',
     sku: '',
     description: '',
     category: '',
-    supplier: '',
+    supplierId: '',
     price: '',
     quantity: '',
     reorderLevel: '10',
@@ -25,16 +27,17 @@ function EditProduct() {
 
   useEffect(() => {
     let cancelled = false
-    getProductById(id)
-      .then((result) => {
+    Promise.all([getProductById(id), getSuppliers().catch(() => ({ data: [] }))])
+      .then(([result, supResult]) => {
         if (cancelled) return
+        setSuppliers(supResult.data || [])
         const p = result.data
         setFormData({
           name: p.name || '',
           sku: p.sku || '',
           description: p.description || '',
           category: p.category || '',
-          supplier: p.supplier || '',
+          supplierId: p.supplierId || '',
           price: p.price !== undefined ? String(p.price) : '',
           quantity: p.quantity !== undefined ? String(p.quantity) : '',
           reorderLevel:
@@ -109,7 +112,7 @@ function EditProduct() {
         sku: formData.sku.trim(),
         description: formData.description.trim(),
         category: formData.category.trim(),
-        supplier: formData.supplier.trim(),
+        supplierId: formData.supplierId || null,
         price: Number(formData.price),
         quantity: Number(formData.quantity),
         reorderLevel:
@@ -224,17 +227,23 @@ function EditProduct() {
               </div>
 
               <div className="form-group">
-                <label htmlFor="supplier" className="form-label">
+                <label htmlFor="supplierId" className="form-label">
                   Supplier
                 </label>
-                <input
-                  id="supplier"
-                  name="supplier"
-                  type="text"
-                  className="input"
-                  value={formData.supplier}
+                <select
+                  id="supplierId"
+                  name="supplierId"
+                  className="select"
+                  value={formData.supplierId}
                   onChange={handleChange}
-                />
+                >
+                  <option value="">Select a supplier (optional)</option>
+                  {suppliers.map((sup) => (
+                    <option key={sup._id} value={sup._id}>
+                      {sup.name}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="form-group">
