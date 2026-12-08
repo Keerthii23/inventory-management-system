@@ -1,0 +1,61 @@
+const mongoose = require('mongoose');
+
+const productSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: [true, 'Product name is required'],
+      trim: true,
+    },
+    sku: {
+      type: String,
+      required: [true, 'Product SKU is required'],
+      unique: true,
+      trim: true,
+    },
+    description: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    category: {
+      type: String,
+      required: [true, 'Product category is required'],
+      trim: true,
+    },
+    supplier: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    price: {
+      type: Number,
+      required: [true, 'Product price is required'],
+      min: [0, 'Price cannot be negative'],
+    },
+    quantity: {
+      type: Number,
+      required: [true, 'Product quantity is required'],
+      min: [0, 'Quantity cannot be negative'],
+      default: 0,
+    },
+    reorderLevel: {
+      type: Number,
+      min: [0, 'Reorder level cannot be negative'],
+      default: 10,
+    },
+    unit: {
+      type: String,
+      trim: true,
+      default: 'pcs',
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
+
+productSchema.index({ name: 1 });
+productSchema.index({ category: 1 });
+
+module.exports = mongoose.model('Product', productSchema);
