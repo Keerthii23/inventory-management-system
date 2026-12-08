@@ -5,6 +5,7 @@ import Categories from './pages/Categories'
 import Dashboard from './pages/Dashboard'
 import EditProduct from './pages/EditProduct'
 import Products from './pages/Products'
+import PurchaseOrders from './pages/PurchaseOrders'
 import Reports from './pages/Reports'
 import StockAdjustment from './pages/StockAdjustment'
 import StockIn from './pages/StockIn'
@@ -29,6 +30,7 @@ function App() {
           <Route path="/categories" element={<Categories />} />
           <Route path="/suppliers" element={<Suppliers />} />
           <Route path="/suppliers/:id" element={<SupplierDetails />} />
+          <Route path="/purchase-orders" element={<PurchaseOrders />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
