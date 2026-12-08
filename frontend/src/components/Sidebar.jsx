@@ -6,6 +6,7 @@ const NAV_ITEMS = [
   { to: '/stock-in', label: 'Stock In' },
   { to: '/stock-out', label: 'Stock Out' },
   { to: '/stock-adjustment', label: 'Stock Adjustment' },
+  { to: '/transactions', label: 'Transactions' },
   { to: '/categories', label: 'Categories' },
   { to: '/suppliers', label: 'Suppliers' },
   { to: '/reports', label: 'Reports' },

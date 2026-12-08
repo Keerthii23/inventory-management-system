@@ -53,3 +53,15 @@ export async function adjustStock(payload) {
 
   return data
 }
+
+export async function getTransactions(type = '') {
+  const query = type ? `?type=${encodeURIComponent(type)}` : ''
+  const response = await fetch(`${API_BASE_URL}/api/stock/transactions${query}`)
+  const data = await response.json()
+
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to fetch transactions')
+  }
+
+  return data
+}
