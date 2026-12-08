@@ -60,4 +60,69 @@ async function stockIn(req, res, next) {
   }
 }
 
-module.exports = { stockIn };
+module.exports = { stockIn, stockOut };
+
+/**
+ * @desc    Decrease product stock (Stock Out)
+ * @route   POST /api/stock/out
+ */
+async function stockOut(req, res, next) {
+  try {
+    const { productId, quantity, reference, notes } = req.body;
+
+    if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Valid product ID is required',
+      });
+    }
+
+    const qty = Number(quantity);
+    if (!Number.isFinite(qty) || qty <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Quantity must be greater than 0',
+      });
+    }
+
+    const product = await Product.findById(productId);
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        message: 'Product not found',
+      });
+    }
+
+    if (product.quantity < qty) {
+      return res.status(400).json({
+        success: false,
+        message: `Insufficient stock available (current: ${product.quantity})`,
+      });
+    }
+
+    const previousQuantity = product.quantity;
+    product.quantity -= qty;
+    await product.save();
+
+    const transaction = await StockTransaction.create({
+      product: product._id,
+      type: 'OUT',
+      quantity: qty,
+      previousQuantity,
+      newQuantity: product.quantity,
+      reference: reference ? String(reference).trim() : '',
+      notes: notes ? String(notes).trim() : '',
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Stock removed successfully',
+      data: {
+        product,
+        transaction,
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+}

@@ -17,3 +17,21 @@ export async function stockIn(payload) {
 
   return data
 }
+
+export async function stockOut(payload) {
+  const response = await fetch(`${API_BASE_URL}/api/stock/out`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  })
+
+  const data = await response.json()
+
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to remove stock')
+  }
+
+  return data
+}
