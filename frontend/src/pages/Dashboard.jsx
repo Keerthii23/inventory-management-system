@@ -1,34 +1,140 @@
-const SUMMARY_CARDS = [
-  { label: 'Total Products', value: '—' },
-  { label: 'Categories', value: '—' },
-  { label: 'Low Stock Items', value: '—' },
-  { label: 'Suppliers', value: '—' },
-]
+import { Link } from 'react-router-dom'
+import {
+  INVENTORY_DISTRIBUTION,
+  LOW_STOCK_ITEMS,
+  QUICK_LINKS,
+  RECENT_ACTIVITIES,
+  SUMMARY_CARDS,
+} from '../data/dashboardData'
 
 function Dashboard() {
   return (
-    <section>
-      <div className="page-header">
-        <h1 className="page-title">Dashboard</h1>
-        <p className="page-subtitle">
-          Overview of your inventory management workspace.
-        </p>
+    <section className="dashboard">
+      <div className="dashboard-header">
+        <div>
+          <h1 className="page-title">Inventory Dashboard</h1>
+          <p className="page-subtitle">
+            Welcome back. Here is a snapshot of your inventory status.
+          </p>
+        </div>
+        <span className="dashboard-overview-badge">Overview • Sample Data</span>
       </div>
 
       <div className="stats-grid">
         {SUMMARY_CARDS.map((card) => (
-          <div key={card.label} className="card">
-            <p className="stat-label">{card.label}</p>
+          <div key={card.id} className="card stat-card">
+            <div className="stat-card-top">
+              <span className="stat-label">{card.title}</span>
+              <span
+                className={`stat-icon stat-icon-${card.tone}`}
+                aria-hidden="true"
+              >
+                {card.icon}
+              </span>
+            </div>
             <p className="stat-value">{card.value}</p>
+            <p className="stat-desc">{card.description}</p>
           </div>
         ))}
       </div>
 
-      <div className="placeholder-card">
-        <p>
-          Inventory metrics and recent activity will appear here once backend
-          modules are connected.
-        </p>
+      <div className="dashboard-grid">
+        <div className="card">
+          <div className="card-header">
+            <h2 className="card-title">Inventory Overview</h2>
+            <span className="card-meta">By Category</span>
+          </div>
+          <div className="overview-list">
+            {INVENTORY_DISTRIBUTION.map((item) => (
+              <div key={item.category} className="overview-item">
+                <div className="overview-item-header">
+                  <span className="overview-label">{item.category}</span>
+                  <span className="overview-count">
+                    {item.count} items ({item.percentage}%)
+                  </span>
+                </div>
+                <div className="progress-track">
+                  <div
+                    className={`progress-fill progress-fill-${item.tone}`}
+                    style={{ width: `${item.percentage}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="card-header">
+            <h2 className="card-title">Recent Activity</h2>
+            <span className="card-meta">Latest Updates</span>
+          </div>
+          <ul className="activity-list">
+            {RECENT_ACTIVITIES.map((activity) => (
+              <li key={activity.id} className="activity-item">
+                <div className="activity-title">{activity.action}</div>
+                <div className="activity-detail">{activity.detail}</div>
+                <div className="activity-date">{activity.date}</div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      <div className="dashboard-bottom-grid">
+        <div className="card">
+          <div className="card-header">
+            <h2 className="card-title">Low Stock Alerts</h2>
+            <Link to="/products" className="card-link">
+              View all
+            </Link>
+          </div>
+          <div className="table-responsive">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>SKU</th>
+                  <th>Available</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {LOW_STOCK_ITEMS.map((item) => (
+                  <tr key={item.id}>
+                    <td className="table-primary">{item.name}</td>
+                    <td className="table-muted">{item.sku}</td>
+                    <td>{item.quantity}</td>
+                    <td>
+                      <span
+                        className={`status-badge ${
+                          item.status === 'Critical'
+                            ? 'status-danger'
+                            : 'status-warning'
+                        }`}
+                      >
+                        {item.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="card-header">
+            <h2 className="card-title">Quick Navigation</h2>
+          </div>
+          <div className="quick-links-grid">
+            {QUICK_LINKS.map((link) => (
+              <Link key={link.to} to={link.to} className="btn btn-secondary">
+                {link.label}
+              </Link>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   )
