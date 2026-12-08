@@ -60,7 +60,78 @@ async function stockIn(req, res, next) {
   }
 }
 
-module.exports = { stockIn, stockOut };
+module.exports = { stockIn, stockOut, adjustStock };
+
+/**
+ * @desc    Adjust product stock to a specific quantity
+ * @route   POST /api/stock/adjust
+ */
+async function adjustStock(req, res, next) {
+  try {
+    const { productId, newQuantity, reason, notes } = req.body;
+
+    if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Valid product ID is required',
+      });
+    }
+
+    const targetQty = Number(newQuantity);
+    if (
+      newQuantity === undefined ||
+      newQuantity === '' ||
+      !Number.isFinite(targetQty) ||
+      targetQty < 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'New quantity must be 0 or greater',
+      });
+    }
+
+    if (!reason || !String(reason).trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Adjustment reason is required',
+      });
+    }
+
+    const product = await Product.findById(productId);
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        message: 'Product not found',
+      });
+    }
+
+    const previousQuantity = product.quantity;
+    const delta = targetQty - previousQuantity;
+    product.quantity = targetQty;
+    await product.save();
+
+    const transaction = await StockTransaction.create({
+      product: product._id,
+      type: 'ADJUSTMENT',
+      quantity: delta,
+      previousQuantity,
+      newQuantity: product.quantity,
+      reason: String(reason).trim(),
+      notes: notes ? String(notes).trim() : '',
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Stock adjusted successfully',
+      data: {
+        product,
+        transaction,
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
 
 /**
  * @desc    Decrease product stock (Stock Out)
