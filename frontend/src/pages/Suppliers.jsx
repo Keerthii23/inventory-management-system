@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   createSupplier,
   deleteSupplier,
@@ -331,6 +332,12 @@ function Suppliers() {
                       <td className="table-muted">{supplier.phone || '—'}</td>
                       <td>
                         <div className="table-actions">
+                          <Link
+                            to={`/suppliers/${supplier._id}`}
+                            className="card-link"
+                          >
+                            View
+                          </Link>
                           <button
                             type="button"
                             className="card-link"

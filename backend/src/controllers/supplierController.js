@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const Product = require('../models/Product');
 const Supplier = require('../models/Supplier');
 
 function isValidObjectId(id) {
@@ -43,9 +44,16 @@ async function getSupplierById(req, res, next) {
       });
     }
 
+    const products = await Product.find({
+      $or: [{ supplierId: supplier._id }, { supplier: supplier.name }],
+    }).sort({ name: 1 });
+
     return res.status(200).json({
       success: true,
-      data: supplier,
+      data: {
+        ...supplier.toObject(),
+        products,
+      },
     });
   } catch (error) {
     return next(error);
