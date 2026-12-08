@@ -1,5 +1,16 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
+export async function getProducts() {
+  const response = await fetch(`${API_BASE_URL}/api/products`)
+  const data = await response.json()
+
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to fetch products')
+  }
+
+  return data
+}
+
 export async function addProduct(productData) {
   const response = await fetch(`${API_BASE_URL}/api/products`, {
     method: 'POST',
