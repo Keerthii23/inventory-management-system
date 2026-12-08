@@ -167,8 +167,29 @@ async function deleteProduct(req, res, next) {
 
 module.exports = {
   getProducts,
+  getLowStockProducts,
   getProductById,
   createProduct,
   updateProduct,
   deleteProduct,
 };
+
+/**
+ * @desc    Get products at or below reorder level
+ * @route   GET /api/products/low-stock
+ */
+async function getLowStockProducts(req, res, next) {
+  try {
+    const products = await Product.find({
+      $expr: { $lte: ['$quantity', '$reorderLevel'] },
+    }).sort({ quantity: 1 });
+
+    return res.status(200).json({
+      success: true,
+      count: products.length,
+      data: products,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
