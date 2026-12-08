@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { to: '/transactions', label: 'Transactions' },
   { to: '/categories', label: 'Categories' },
   { to: '/suppliers', label: 'Suppliers' },
+  { to: '/purchase-orders', label: 'Purchase Orders' },
   { to: '/reports', label: 'Reports' },
 ]
 
