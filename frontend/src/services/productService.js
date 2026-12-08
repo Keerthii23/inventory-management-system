@@ -11,6 +11,17 @@ export async function getProducts() {
   return data
 }
 
+export async function getLowStockProducts() {
+  const response = await fetch(`${API_BASE_URL}/api/products/low-stock`)
+  const data = await response.json()
+
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to fetch low-stock products')
+  }
+
+  return data
+}
+
 export async function getProductById(id) {
   const response = await fetch(`${API_BASE_URL}/api/products/${id}`)
   const data = await response.json()

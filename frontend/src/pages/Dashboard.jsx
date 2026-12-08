@@ -1,13 +1,36 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   INVENTORY_DISTRIBUTION,
-  LOW_STOCK_ITEMS,
   QUICK_LINKS,
   RECENT_ACTIVITIES,
   SUMMARY_CARDS,
 } from '../data/dashboardData'
+import { getLowStockProducts } from '../services/productService'
 
 function Dashboard() {
+  const [lowStockItems, setLowStockItems] = useState([])
+  const [isLoadingAlerts, setIsLoadingAlerts] = useState(true)
+  const [alertsError, setAlertsError] = useState('')
+
+  useEffect(() => {
+    let cancelled = false
+    getLowStockProducts()
+      .then((result) => {
+        if (!cancelled) setLowStockItems(result.data || [])
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setAlertsError(err.message || 'Unable to load low-stock alerts')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingAlerts(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
   return (
     <section className="dashboard">
       <div className="dashboard-header">
@@ -89,38 +112,52 @@ function Dashboard() {
               View all
             </Link>
           </div>
-          <div className="table-responsive">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Product</th>
-                  <th>SKU</th>
-                  <th>Available</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {LOW_STOCK_ITEMS.map((item) => (
-                  <tr key={item.id}>
-                    <td className="table-primary">{item.name}</td>
-                    <td className="table-muted">{item.sku}</td>
-                    <td>{item.quantity}</td>
-                    <td>
-                      <span
-                        className={`status-badge ${
-                          item.status === 'Critical'
-                            ? 'status-danger'
-                            : 'status-warning'
-                        }`}
-                      >
-                        {item.status}
-                      </span>
-                    </td>
+          {isLoadingAlerts && <p className="card-meta">Loading alerts...</p>}
+          {!isLoadingAlerts && alertsError && (
+            <p className="field-error">{alertsError}</p>
+          )}
+          {!isLoadingAlerts && !alertsError && lowStockItems.length === 0 && (
+            <p className="card-meta">
+              All products are above their reorder levels.
+            </p>
+          )}
+          {!isLoadingAlerts && !alertsError && lowStockItems.length > 0 && (
+            <div className="table-responsive">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>SKU</th>
+                    <th>Available</th>
+                    <th>Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {lowStockItems.map((item) => {
+                    const isCritical = item.quantity <= 0
+                    return (
+                      <tr key={item._id}>
+                        <td className="table-primary">{item.name}</td>
+                        <td className="table-muted">{item.sku}</td>
+                        <td>
+                          {item.quantity} {item.unit || 'pcs'}
+                        </td>
+                        <td>
+                          <span
+                            className={`status-badge ${
+                              isCritical ? 'status-danger' : 'status-warning'
+                            }`}
+                          >
+                            {isCritical ? 'Out of Stock' : 'Low Stock'}
+                          </span>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
         <div className="card">
