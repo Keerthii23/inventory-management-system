@@ -613,6 +613,18 @@ button {
   color: var(--color-danger);
 }
 
+.status-success {
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.state-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
 /* Quick Navigation */
 .quick-links-grid {
   display: flex;
