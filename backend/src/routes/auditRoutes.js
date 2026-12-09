@@ -1,8 +1,11 @@
 const express = require('express');
 const { createAuditLog, getAuditLogs } = require('../controllers/auditController');
 
-const router = express.Router();
+const { protect } = require('../middleware/authMiddleware');
 
-router.route('/').get(getAuditLogs).post(createAuditLog);
+const router = express.Router();
+router.use(protect);
+
+router.route('/').get(getAuditLogs).post(require('../middleware/authMiddleware').authorize('admin'), createAuditLog);
 
 module.exports = router;
