@@ -11,6 +11,7 @@ const StockTransaction = require('../src/models/StockTransaction');
 const Supplier = require('../src/models/Supplier');
 const PurchaseOrder = require('../src/models/PurchaseOrder');
 const GoodsReceipt = require('../src/models/GoodsReceipt');
+const CustomerOrder = require('../src/models/CustomerOrder');
 const AuditLog = require('../src/models/AuditLog');
 const { hashPassword, signToken } = require('../src/utils/authUtils');
 
@@ -242,6 +243,73 @@ test(
 
       const receipts = await GoodsReceipt.find({ purchaseOrder: purchaseOrder._id });
       assert.equal(receipts.length, 2);
+
+      const orderProductA = await Product.create({
+        name: 'Customer Order Product A',
+        sku: 'INT-CO-001',
+        category: 'Integration',
+        price: 10,
+        quantity: 10,
+        reservedQuantity: 5,
+      });
+      const orderProductB = await Product.create({
+        name: 'Customer Order Product B',
+        sku: 'INT-CO-002',
+        category: 'Integration',
+        price: 20,
+        quantity: 5,
+        reservedQuantity: 4,
+      });
+
+      const customerOrderResponse = await fetch(`${baseUrl}/api/customer-orders`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          orderNumber: 'INT-CO-001',
+          customerName: 'Integration Customer',
+          items: [
+            { product: String(orderProductA._id), quantity: 3 },
+            { product: String(orderProductB._id), quantity: 1 },
+          ],
+        }),
+      });
+      assert.equal(customerOrderResponse.status, 201);
+      const customerOrderBody = await customerOrderResponse.json();
+      const customerOrderId = customerOrderBody.data._id;
+
+      await Product.findByIdAndUpdate(orderProductB._id, {
+        $set: { quantity: 4 },
+      });
+      const failedFulfillment = await fetch(
+        `${baseUrl}/api/customer-orders/${customerOrderId}/fulfill`,
+        { method: 'POST', headers }
+      );
+      assert.equal(failedFulfillment.status, 409);
+      const rolledBackProductA = await Product.findById(orderProductA._id);
+      assert.equal(rolledBackProductA.quantity, 10);
+      const pendingOrder = await CustomerOrder.findById(customerOrderId);
+      assert.equal(pendingOrder.status, 'PENDING');
+
+      await Product.findByIdAndUpdate(orderProductB._id, {
+        $set: { quantity: 5 },
+      });
+      const successfulFulfillment = await fetch(
+        `${baseUrl}/api/customer-orders/${customerOrderId}/fulfill`,
+        { method: 'POST', headers }
+      );
+      assert.equal(successfulFulfillment.status, 200);
+      const duplicateFulfillment = await fetch(
+        `${baseUrl}/api/customer-orders/${customerOrderId}/fulfill`,
+        { method: 'POST', headers }
+      );
+      assert.equal(duplicateFulfillment.status, 409);
+
+      const finalOrderProductA = await Product.findById(orderProductA._id);
+      const finalOrderProductB = await Product.findById(orderProductB._id);
+      assert.equal(finalOrderProductA.quantity, 7);
+      assert.equal(finalOrderProductA.reservedQuantity, 5);
+      assert.equal(finalOrderProductB.quantity, 4);
+      assert.equal(finalOrderProductB.reservedQuantity, 4);
 
       const auditActions = await AuditLog.find({
         action: { $in: ['CREATE_CATEGORY', 'CREATE_SUPPLIER', 'CREATE_WAREHOUSE', 'CREATE_PURCHASE_ORDER', 'CREATE_GOODS_RECEIPT', 'RECEIVE_PURCHASE_ORDER'] },
