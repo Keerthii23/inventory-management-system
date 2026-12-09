@@ -450,7 +450,12 @@ function Products() {
                               }}
                             />
                           )}
-                          <span>{product.name}</span>
+                          <Link
+                            to={`/products/${product._id}`}
+                            className="card-link"
+                          >
+                            {product.name}
+                          </Link>
                         </div>
                       </td>
                       <td className="table-muted">{product.sku}</td>
