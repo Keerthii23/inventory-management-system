@@ -20,6 +20,7 @@ function EditProduct() {
     expiryDate: '',
     batchNumber: '',
     lotNumber: '',
+    barcode: '',
   })
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -49,6 +50,7 @@ function EditProduct() {
           expiryDate: p.expiryDate ? p.expiryDate.slice(0, 10) : '',
           batchNumber: p.batchNumber || '',
           lotNumber: p.lotNumber || '',
+          barcode: p.barcode || '',
         })
       })
       .catch((err) => {
@@ -127,6 +129,7 @@ function EditProduct() {
         expiryDate: formData.expiryDate || null,
         batchNumber: formData.batchNumber.trim(),
         lotNumber: formData.lotNumber.trim(),
+        barcode: formData.barcode.trim(),
       }
 
       const result = await updateProduct(id, payload)
@@ -366,6 +369,20 @@ function EditProduct() {
                   type="text"
                   className="input"
                   value={formData.lotNumber}
+                  onChange={handleChange}
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="barcode" className="form-label">
+                  Barcode
+                </label>
+                <input
+                  id="barcode"
+                  name="barcode"
+                  type="text"
+                  className="input"
+                  value={formData.barcode}
                   onChange={handleChange}
                 />
               </div>

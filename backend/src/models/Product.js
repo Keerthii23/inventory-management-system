@@ -68,6 +68,11 @@ const productSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    barcode: {
+      type: String,
+      trim: true,
+      default: '',
+    },
   },
   {
     timestamps: true,
@@ -79,5 +84,6 @@ productSchema.index({ category: 1 });
 productSchema.index({ supplierId: 1 });
 productSchema.index({ expiryDate: 1 });
 productSchema.index({ batchNumber: 1 });
+productSchema.index({ barcode: 1 });
 
 module.exports = mongoose.model('Product', productSchema);
