@@ -36,7 +36,41 @@ async function resolveSupplierFields(body) {
  */
 async function getProducts(req, res, next) {
   try {
-    const products = await Product.find().sort({ createdAt: -1 });
+    const { search, category, supplierId, stockStatus } = req.query;
+    const filter = {};
+
+    if (search && String(search).trim()) {
+      const regex = new RegExp(
+        String(search)
+          .trim()
+          .replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+        'i'
+      );
+      filter.$or = [{ name: regex }, { sku: regex }, { description: regex }];
+    }
+
+    if (category && String(category).trim()) {
+      filter.category = String(category).trim();
+    }
+
+    if (supplierId && isValidObjectId(supplierId)) {
+      filter.supplierId = supplierId;
+    }
+
+    if (stockStatus === 'out_of_stock') {
+      filter.quantity = { $lte: 0 };
+    } else if (stockStatus === 'low_stock') {
+      filter.$expr = {
+        $and: [
+          { $gt: ['$quantity', 0] },
+          { $lte: ['$quantity', '$reorderLevel'] },
+        ],
+      };
+    } else if (stockStatus === 'in_stock') {
+      filter.$expr = { $gt: ['$quantity', '$reorderLevel'] };
+    }
+
+    const products = await Product.find(filter).sort({ createdAt: -1 });
     res.status(200).json({
       success: true,
       count: products.length,
