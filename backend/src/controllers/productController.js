@@ -269,11 +269,36 @@ async function deleteProduct(req, res, next) {
 module.exports = {
   getProducts,
   getLowStockProducts,
+  getExpiringProducts,
   getProductById,
   createProduct,
   updateProduct,
   deleteProduct,
 };
+
+/**
+ * @desc    Get products expiring within N days (default 30) or already expired
+ * @route   GET /api/products/expiring
+ */
+async function getExpiringProducts(req, res, next) {
+  try {
+    const days = Number(req.query.days) > 0 ? Number(req.query.days) : 30;
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() + days);
+
+    const products = await Product.find({
+      expiryDate: { $ne: null, $lte: cutoff },
+    }).sort({ expiryDate: 1 });
+
+    return res.status(200).json({
+      success: true,
+      count: products.length,
+      data: products,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
 
 /**
  * @desc    Get products at or below reorder level

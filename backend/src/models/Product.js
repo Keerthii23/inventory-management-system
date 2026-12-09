@@ -54,6 +54,10 @@ const productSchema = new mongoose.Schema(
       trim: true,
       default: 'pcs',
     },
+    expiryDate: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,
@@ -63,5 +67,6 @@ const productSchema = new mongoose.Schema(
 productSchema.index({ name: 1 });
 productSchema.index({ category: 1 });
 productSchema.index({ supplierId: 1 });
+productSchema.index({ expiryDate: 1 });
 
 module.exports = mongoose.model('Product', productSchema);

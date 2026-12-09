@@ -17,6 +17,7 @@ function EditProduct() {
     quantity: '',
     reorderLevel: '10',
     unit: 'pcs',
+    expiryDate: '',
   })
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -43,6 +44,7 @@ function EditProduct() {
           reorderLevel:
             p.reorderLevel !== undefined ? String(p.reorderLevel) : '10',
           unit: p.unit || 'pcs',
+          expiryDate: p.expiryDate ? p.expiryDate.slice(0, 10) : '',
         })
       })
       .catch((err) => {
@@ -118,6 +120,7 @@ function EditProduct() {
         reorderLevel:
           formData.reorderLevel === '' ? 10 : Number(formData.reorderLevel),
         unit: formData.unit.trim() || 'pcs',
+        expiryDate: formData.expiryDate || null,
       }
 
       const result = await updateProduct(id, payload)
@@ -315,6 +318,20 @@ function EditProduct() {
                   type="text"
                   className="input"
                   value={formData.unit}
+                  onChange={handleChange}
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="expiryDate" className="form-label">
+                  Expiry Date
+                </label>
+                <input
+                  id="expiryDate"
+                  name="expiryDate"
+                  type="date"
+                  className="input"
+                  value={formData.expiryDate}
                   onChange={handleChange}
                 />
               </div>
