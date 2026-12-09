@@ -46,6 +46,28 @@ test(
     };
 
     try {
+      const invalidRegistration = await fetch(`${baseUrl}/api/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Invalid Email User',
+          email: 'not-an-email',
+          password: 'Password123!',
+        }),
+      });
+      assert.equal(invalidRegistration.status, 400);
+
+      const duplicateRegistration = await fetch(`${baseUrl}/api/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Duplicate Admin',
+          email: 'integration-admin@example.test',
+          password: 'Password123!',
+        }),
+      });
+      assert.equal(duplicateRegistration.status, 409);
+
       const unauthorized = await fetch(`${baseUrl}/api/products`);
       assert.equal(unauthorized.status, 401);
 
