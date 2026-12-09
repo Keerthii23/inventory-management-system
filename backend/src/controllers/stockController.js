@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const StockTransaction = require('../models/StockTransaction');
 const { recordAudit } = require('../utils/auditHelper');
+const { triggerLowStockAlertIfNeeded } = require('../utils/notificationHelper');
 
 /**
  * @desc    Increase product stock (Stock In)
@@ -179,6 +180,7 @@ async function adjustStock(req, res, next) {
       details: `Adjusted ${product.name} (${previousQuantity} -> ${product.quantity}): ${reason}`,
       req,
     });
+    await triggerLowStockAlertIfNeeded(product);
 
     return res.status(200).json({
       success: true,
@@ -254,6 +256,7 @@ async function stockOut(req, res, next) {
       details: `Stock out -${qty} for ${product.name} (${previousQuantity} -> ${product.quantity})`,
       req,
     });
+    await triggerLowStockAlertIfNeeded(product);
 
     return res.status(200).json({
       success: true,

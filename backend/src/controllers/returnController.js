@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const ReturnRecord = require('../models/ReturnRecord');
 const StockTransaction = require('../models/StockTransaction');
+const { triggerLowStockAlertIfNeeded } = require('../utils/notificationHelper');
 
 async function getReturns(req, res, next) {
   try {
@@ -68,6 +69,7 @@ async function createReturn(req, res, next) {
       product.quantity += qty;
     }
     await product.save();
+    await triggerLowStockAlertIfNeeded(product);
 
     const record = await ReturnRecord.create({
       product: product._id,
