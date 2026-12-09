@@ -9,6 +9,7 @@ const productRoutes = require('./routes/productRoutes');
 const purchaseOrderRoutes = require('./routes/purchaseOrderRoutes');
 const reportRoutes = require('./routes/reportRoutes');
 const stockRoutes = require('./routes/stockRoutes');
+const stockTransferRoutes = require('./routes/stockTransferRoutes');
 const supplierRoutes = require('./routes/supplierRoutes');
 
 dotenv.config();
@@ -32,6 +33,7 @@ app.use('/api/products', productRoutes);
 app.use('/api/purchase-orders', purchaseOrderRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/stock', stockRoutes);
+app.use('/api/stock-transfers', stockTransferRoutes);
 app.use('/api/suppliers', supplierRoutes);
 
 app.use(notFound);
