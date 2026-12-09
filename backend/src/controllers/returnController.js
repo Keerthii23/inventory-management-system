@@ -3,6 +3,8 @@ const Product = require('../models/Product');
 const ReturnRecord = require('../models/ReturnRecord');
 const StockTransaction = require('../models/StockTransaction');
 const { triggerLowStockAlertIfNeeded } = require('../utils/notificationHelper');
+const { getAvailableQuantity } = require('../utils/stockValidation');
+const { recordAudit } = require('../utils/auditHelper');
 
 async function getReturns(req, res, next) {
   try {
@@ -48,27 +50,63 @@ async function createReturn(req, res, next) {
       });
     }
 
-    const product = await Product.findById(productId);
-    if (!product) {
-      return res.status(404).json({
-        success: false,
-        message: 'Product not found',
-      });
-    }
+    let product;
+    let prevQty;
 
-    const prevQty = product.quantity;
     if (type === 'SUPPLIER_RETURN') {
-      if (product.quantity < qty) {
-        return res.status(400).json({
+      const currentProduct = await Product.findById(productId);
+      if (!currentProduct) {
+        return res.status(404).json({
           success: false,
-          message: `Insufficient stock to return to supplier (available: ${product.quantity})`,
+          message: 'Product not found',
         });
       }
-      product.quantity -= qty;
+      const available = getAvailableQuantity(
+        currentProduct.quantity,
+        currentProduct.reservedQuantity
+      );
+      if (available < qty) {
+        return res.status(400).json({
+          success: false,
+          message: `Insufficient unreserved stock to return to supplier (available: ${available})`,
+        });
+      }
+
+      product = await Product.findOneAndUpdate(
+        {
+          _id: productId,
+          $expr: {
+            $gte: [
+              { $subtract: ['$quantity', { $ifNull: ['$reservedQuantity', 0] }] },
+              qty,
+            ],
+          },
+        },
+        { $inc: { quantity: -qty } },
+        { new: true }
+      );
+      if (!product) {
+        return res.status(409).json({
+          success: false,
+          message: 'Available stock changed during supplier return. Refresh and try again.',
+        });
+      }
+      prevQty = product.quantity + qty;
     } else {
-      product.quantity += qty;
+      product = await Product.findByIdAndUpdate(
+        productId,
+        { $inc: { quantity: qty } },
+        { new: true }
+      );
+      if (!product) {
+        return res.status(404).json({
+          success: false,
+          message: 'Product not found',
+        });
+      }
+      prevQty = product.quantity - qty;
     }
-    await product.save();
+
     await triggerLowStockAlertIfNeeded(product);
 
     const record = await ReturnRecord.create({
@@ -88,6 +126,8 @@ async function createReturn(req, res, next) {
       reason: `${type}: ${String(reason).trim()}`,
       notes: notes ? String(notes).trim() : '',
     });
+
+    await recordAudit({ action: 'CREATE_RETURN', entityType: 'ReturnRecord', entityId: record._id, details: `Recorded ${type.toLowerCase()} of ${qty} units for ${product.name}`, req });
 
     const populated = await ReturnRecord.findById(record._id).populate(
       'product',
