@@ -68,6 +68,11 @@ test(
       });
       assert.equal(duplicateRegistration.status, 409);
 
+      const readinessResponse = await fetch(`${baseUrl}/api/ready`);
+      assert.equal(readinessResponse.status, 200);
+      const readinessBody = await readinessResponse.json();
+      assert.equal(readinessBody.database, 'connected');
+
       const unauthorized = await fetch(`${baseUrl}/api/products`);
       assert.equal(unauthorized.status, 401);
 
