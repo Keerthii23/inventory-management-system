@@ -1,11 +1,7 @@
-const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const PurchaseOrder = require('../models/PurchaseOrder');
 const Supplier = require('../models/Supplier');
-
-function isValidObjectId(id) {
-  return mongoose.Types.ObjectId.isValid(id);
-}
+const { isValidEmail, isValidObjectId } = require('../utils/validators');
 
 /**
  * @desc    Get all suppliers
@@ -82,7 +78,7 @@ async function createSupplier(req, res, next) {
     }
 
     const email = req.body.email ? String(req.body.email).trim() : '';
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (email && !isValidEmail(email)) {
       return res.status(400).json({
         success: false,
         message: 'Please provide a valid email address',
@@ -138,7 +134,7 @@ async function updateSupplier(req, res, next) {
     }
 
     const email = req.body.email ? String(req.body.email).trim() : '';
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (email && !isValidEmail(email)) {
       return res.status(400).json({
         success: false,
         message: 'Please provide a valid email address',

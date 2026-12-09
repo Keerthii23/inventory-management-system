@@ -1,10 +1,6 @@
-const mongoose = require('mongoose');
 const Category = require('../models/Category');
 const Product = require('../models/Product');
-
-function isValidObjectId(id) {
-  return mongoose.Types.ObjectId.isValid(id);
-}
+const { escapeRegex, isValidObjectId } = require('../utils/validators');
 
 /**
  * @desc    Get all categories
@@ -68,7 +64,7 @@ async function createCategory(req, res, next) {
     }
 
     const existing = await Category.findOne({
-      name: { $regex: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') },
+      name: { $regex: new RegExp(`^${escapeRegex(name)}$`, 'i') },
     });
     if (existing) {
       return res.status(409).json({
@@ -121,7 +117,7 @@ async function updateCategory(req, res, next) {
 
     const duplicate = await Category.findOne({
       _id: { $ne: req.params.id },
-      name: { $regex: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') },
+      name: { $regex: new RegExp(`^${escapeRegex(name)}$`, 'i') },
     });
     if (duplicate) {
       return res.status(409).json({
