@@ -13,9 +13,10 @@ const {
 } = require('../controllers/productController');
 
 const router = express.Router();
+router.use(protect);
 
 router.route('/').get(getProducts).post(createProduct);
-router.post('/bulk-import', protect, authorize('admin'), bulkImportProducts);
+router.post('/bulk-import', authorize('admin'), bulkImportProducts);
 router.get('/low-stock', getLowStockProducts);
 router.get('/expiring', getExpiringProducts);
 router.get('/barcode/:code', getProductByBarcode);
@@ -23,6 +24,6 @@ router
   .route('/:id')
   .get(getProductById)
   .put(updateProduct)
-  .delete(protect, authorize('admin'), deleteProduct);
+  .delete(authorize('admin'), deleteProduct);
 
 module.exports = router;
