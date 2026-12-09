@@ -1,0 +1,84 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+
+const { app } = require('../src/server');
+const {
+  hashPassword,
+  verifyPassword,
+  signToken,
+  verifyToken,
+} = require('../src/utils/authUtils');
+const { createRateLimiter } = require('../src/middleware/securityMiddleware');
+
+test('authUtils hashes and verifies passwords correctly', () => {
+  const hash = hashPassword('Secret123!');
+  assert.ok(hash.includes(':'));
+  assert.equal(verifyPassword('Secret123!', hash), true);
+  assert.equal(verifyPassword('WrongPass', hash), false);
+});
+
+test('authUtils signs and verifies JWT-style tokens', () => {
+  const token = signToken({ id: 'user123', role: 'admin' });
+  const decoded = verifyToken(token);
+  assert.equal(decoded.id, 'user123');
+  assert.equal(decoded.role, 'admin');
+  assert.equal(verifyToken(`${token}tampered`), null);
+});
+
+test('createRateLimiter blocks requests after max threshold', () => {
+  const limiter = createRateLimiter({ windowMs: 60000, max: 2 });
+  const req = { ip: '127.0.0.1' };
+  let statusCode = 200;
+  const res = {
+    status(code) {
+      statusCode = code;
+      return this;
+    },
+    json() {
+      return this;
+    },
+  };
+  let nextCount = 0;
+  const next = () => {
+    nextCount += 1;
+  };
+
+  limiter(req, res, next);
+  limiter(req, res, next);
+  limiter(req, res, next);
+
+  assert.equal(nextCount, 2);
+  assert.equal(statusCode, 429);
+});
+
+test('Express app health, 404, validation, and auth protection', async () => {
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, resolve));
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  try {
+    const healthRes = await fetch(`${baseUrl}/api/health`);
+    assert.equal(healthRes.status, 200);
+    assert.equal(healthRes.headers.get('x-frame-options'), 'DENY');
+    const healthBody = await healthRes.json();
+    assert.equal(healthBody.status, 'ok');
+
+    const notFoundRes = await fetch(`${baseUrl}/api/non-existent-route`);
+    assert.equal(notFoundRes.status, 404);
+
+    const invalidIdRes = await fetch(`${baseUrl}/api/products/invalid-id`);
+    assert.equal(invalidIdRes.status, 400);
+
+    const unauthDeleteRes = await fetch(`${baseUrl}/api/products/123`, {
+      method: 'DELETE',
+    });
+    assert.equal(unauthDeleteRes.status, 401);
+
+    const unauthMeRes = await fetch(`${baseUrl}/api/auth/me`);
+    assert.equal(unauthMeRes.status, 401);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

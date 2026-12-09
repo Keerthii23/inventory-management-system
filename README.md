@@ -76,7 +76,7 @@ Other available scripts:
 - `npm run lint` — Run ESLint checks
 - `npm run preview` — Preview production build
 
-## Backend Startup Instructions
+## Backend Startup & Testing
 
 From the `backend/` directory:
 
@@ -86,6 +86,16 @@ npm run dev
 
 # Production mode
 npm start
+
+# Run automated backend tests
+npm test
 ```
 
 Health check endpoint: `GET /api/health`
+
+## Implemented Modules
+
+- **Products**: CRUD, bulk CSV import, barcode lookup, expiry dates, batch/lot tracking, image URLs, search, filtering, sorting, and pagination.
+- **Stock Operations**: Stock In, Stock Out, Stock Adjustment, Stock Transfers, Reservations, Returns, and Transaction History.
+- **Procurement & Logistics**: Categories, Suppliers (with details & purchase history), Purchase Orders (printable), Goods Receiving, and Multi-Warehouse Inventory.
+- **Analytics & Governance**: Live Dashboard, Analytics, Stock Movement & Valuation Reports, Supplier Performance, CSV Export, In-App Notifications, Audit Logs, System Settings, Authentication, and Role-Based Access Control (`admin` / `staff`).
