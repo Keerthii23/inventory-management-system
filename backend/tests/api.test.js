@@ -65,6 +65,13 @@ test('Express app health, 404, validation, and auth protection', async () => {
     const healthBody = await healthRes.json();
     assert.equal(healthBody.status, 'ok');
 
+    const malformedJsonRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{invalid-json',
+    });
+    assert.equal(malformedJsonRes.status, 400);
+
     const notFoundRes = await fetch(`${baseUrl}/api/non-existent-route`);
     assert.equal(notFoundRes.status, 404);
 
