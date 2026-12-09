@@ -46,4 +46,8 @@ const stockTransferSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+stockTransferSchema.index({ createdAt: -1 });
+stockTransferSchema.index({ product: 1, createdAt: -1 });
+stockTransferSchema.index({ status: 1, createdAt: -1 });
+
 module.exports = mongoose.model('StockTransfer', stockTransferSchema);
