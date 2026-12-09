@@ -4,6 +4,7 @@ const StockTransfer = require('../models/StockTransfer');
 const Warehouse = require('../models/Warehouse');
 const { isValidObjectId } = require('../utils/validators');
 const { validateWarehouseTransfer } = require('../utils/warehouseTransferValidation');
+const { recordAudit } = require('../utils/auditHelper');
 
 /**
  * @desc    Get all stock transfers
@@ -164,6 +165,8 @@ async function createStockTransfer(req, res, next) {
       reason: `Transfer: ${from} → ${to} (${qty} ${product.unit || 'pcs'})`,
       notes: notes ? String(notes).trim() : '',
     });
+
+    await recordAudit({ action: 'CREATE_STOCK_TRANSFER', entityType: 'StockTransfer', entityId: transfer._id, details: `Transferred ${qty} units of ${product.name} from ${from} to ${to}`, req });
 
     const populated = await StockTransfer.findById(transfer._id).populate(
       'product',
