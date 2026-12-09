@@ -2,22 +2,10 @@ const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const Reservation = require('../models/Reservation');
 const StockTransaction = require('../models/StockTransaction');
+const { getReservationTransitionError } = require('../utils/reservationTransitions');
 
 function isValidObjectId(id) {
   return mongoose.Types.ObjectId.isValid(id);
-}
-
-function getReservationTransitionError(reservation, action) {
-  if (!reservation) {
-    return { statusCode: 404, message: 'Reservation not found' };
-  }
-  if (reservation.status !== 'ACTIVE') {
-    return {
-      statusCode: 409,
-      message: `Only active reservations can be ${action}`,
-    };
-  }
-  return null;
 }
 
 async function getReservations(req, res, next) {
