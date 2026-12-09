@@ -3,6 +3,7 @@ const Product = require('../models/Product');
 const StockTransaction = require('../models/StockTransaction');
 const { recordAudit } = require('../utils/auditHelper');
 const { triggerLowStockAlertIfNeeded } = require('../utils/notificationHelper');
+const { validateStockAdjustment } = require('../utils/stockValidation');
 
 /**
  * @desc    Increase product stock (Stock In)
@@ -158,10 +159,35 @@ async function adjustStock(req, res, next) {
       });
     }
 
+    const validationMessage = validateStockAdjustment(
+      targetQty,
+      product.reservedQuantity || 0
+    );
+    if (validationMessage) {
+      return res.status(400).json({
+        success: false,
+        message: validationMessage,
+      });
+    }
+
     const previousQuantity = product.quantity;
     const delta = targetQty - previousQuantity;
-    product.quantity = targetQty;
-    await product.save();
+    const updatedProduct = await Product.findOneAndUpdate(
+      {
+        _id: productId,
+        quantity: previousQuantity,
+        reservedQuantity: { $lte: targetQty },
+      },
+      { $set: { quantity: targetQty } },
+      { new: true }
+    );
+    if (!updatedProduct) {
+      return res.status(409).json({
+        success: false,
+        message: 'Stock changed during this adjustment. Refresh the product and try again.',
+      });
+    }
+    Object.assign(product, updatedProduct.toObject());
 
     const transaction = await StockTransaction.create({
       product: product._id,

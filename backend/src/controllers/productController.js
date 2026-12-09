@@ -214,6 +214,17 @@ async function updateProduct(req, res, next) {
       });
     }
 
+    const protectedFields = ['quantity', 'reservedQuantity', 'warehouseId'];
+    const attemptedProtectedField = protectedFields.find((field) =>
+      Object.prototype.hasOwnProperty.call(req.body, field)
+    );
+    if (attemptedProtectedField) {
+      return res.status(400).json({
+        success: false,
+        message: `${attemptedProtectedField} must be changed through the inventory workflow`,
+      });
+    }
+
     const supplierFields = await resolveSupplierFields(req.body);
     const product = await Product.findByIdAndUpdate(
       req.params.id,
