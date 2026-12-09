@@ -44,3 +44,12 @@ export async function getSupplierPerformanceReport() {
   }
   return data
 }
+
+export async function downloadInventoryCsv(category = '') {
+  const query = category ? `?category=${encodeURIComponent(category)}` : ''
+  const response = await fetch(`${API_BASE_URL}/api/reports/export/csv${query}`)
+  if (!response.ok) {
+    throw new Error('Failed to export CSV report')
+  }
+  return response.text()
+}

@@ -76,7 +76,73 @@ module.exports = {
   getStockMovementReport,
   getInventoryValuationReport,
   getSupplierPerformanceReport,
+  exportInventoryCsv,
 };
+
+function escapeCsvCell(value) {
+  const str = value === null || value === undefined ? '' : String(value);
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+/**
+ * @desc    Export inventory report as CSV
+ * @route   GET /api/reports/export/csv
+ */
+async function exportInventoryCsv(req, res, next) {
+  try {
+    const { category } = req.query;
+    const filter = {};
+    if (category && String(category).trim()) {
+      filter.category = String(category).trim();
+    }
+
+    const products = await Product.find(filter).sort({ name: 1 }).lean();
+
+    const headers = [
+      'Name',
+      'SKU',
+      'Category',
+      'Supplier',
+      'Price',
+      'Quantity',
+      'ReorderLevel',
+      'Unit',
+      'TotalValue',
+    ];
+
+    const rows = products.map((p) => {
+      const qty = p.quantity || 0;
+      const price = p.price || 0;
+      return [
+        p.name,
+        p.sku,
+        p.category,
+        p.supplier || '',
+        price.toFixed(2),
+        qty,
+        p.reorderLevel ?? 10,
+        p.unit || 'pcs',
+        (qty * price).toFixed(2),
+      ]
+        .map(escapeCsvCell)
+        .join(',');
+    });
+
+    const csv = [headers.join(','), ...rows].join('\r\n');
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      'attachment; filename="inventory-report.csv"'
+    );
+    return res.status(200).send(csv);
+  } catch (error) {
+    return next(error);
+  }
+}
 
 /**
  * @desc    Get supplier performance report
