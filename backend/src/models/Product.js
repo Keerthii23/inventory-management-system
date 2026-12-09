@@ -49,6 +49,11 @@ const productSchema = new mongoose.Schema(
       min: [0, 'Quantity cannot be negative'],
       default: 0,
     },
+    reservedQuantity: {
+      type: Number,
+      min: [0, 'Reserved quantity cannot be negative'],
+      default: 0,
+    },
     reorderLevel: {
       type: Number,
       min: [0, 'Reorder level cannot be negative'],
