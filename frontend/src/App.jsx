@@ -5,6 +5,7 @@ import { AuthProvider } from './context/AuthContext'
 import AddProduct from './pages/AddProduct'
 import AuditLogs from './pages/AuditLogs'
 import Categories from './pages/Categories'
+import CustomerOrders from './pages/CustomerOrders'
 import Dashboard from './pages/Dashboard'
 import EditProduct from './pages/EditProduct'
 import GoodsReceiving from './pages/GoodsReceiving'
@@ -52,6 +53,7 @@ function App() {
           <Route path="/suppliers/:id" element={<SupplierDetails />} />
           <Route path="/warehouses" element={<Warehouses />} />
           <Route path="/purchase-orders" element={<PurchaseOrders />} />
+          <Route path="/customer-orders" element={<CustomerOrders />} />
           <Route path="/goods-receiving" element={<GoodsReceiving />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="/notifications" element={<Notifications />} />
