@@ -70,7 +70,61 @@ async function getInventoryAnalytics(req, res, next) {
   }
 }
 
-module.exports = { getInventoryAnalytics, getStockMovementReport };
+module.exports = {
+  getInventoryAnalytics,
+  getStockMovementReport,
+  getInventoryValuationReport,
+};
+
+/**
+ * @desc    Get inventory valuation report
+ * @route   GET /api/reports/valuation
+ */
+async function getInventoryValuationReport(req, res, next) {
+  try {
+    const { category } = req.query;
+    const filter = {};
+    if (category && String(category).trim()) {
+      filter.category = String(category).trim();
+    }
+
+    const products = await Product.find(filter).sort({ name: 1 }).lean();
+
+    let totalValuation = 0;
+    let totalUnits = 0;
+
+    const items = products.map((p) => {
+      const qty = p.quantity || 0;
+      const price = p.price || 0;
+      const totalValue = qty * price;
+      totalValuation += totalValue;
+      totalUnits += qty;
+      return {
+        _id: p._id,
+        name: p.name,
+        sku: p.sku,
+        category: p.category,
+        quantity: qty,
+        unit: p.unit || 'pcs',
+        unitPrice: price,
+        totalValue,
+      };
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        totalProducts: items.length,
+        totalUnits,
+        totalValuation,
+        averageUnitValue: totalUnits > 0 ? totalValuation / totalUnits : 0,
+        items,
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
 
 /**
  * @desc    Get stock movement report with optional date range & type
