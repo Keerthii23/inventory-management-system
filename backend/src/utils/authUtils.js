@@ -48,7 +48,12 @@ function verifyToken(token) {
   if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expectedSig))) {
     return null;
   }
-  const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+  let payload;
+  try {
+    payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+  } catch {
+    return null;
+  }
   if (!payload.exp || Date.now() > payload.exp) return null;
   return payload;
 }
