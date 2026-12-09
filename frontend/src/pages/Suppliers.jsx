@@ -315,6 +315,7 @@ function Suppliers() {
                 <thead>
                   <tr>
                     <th>Name</th>
+                    <th>Products</th>
                     <th>Contact</th>
                     <th>Email</th>
                     <th>Phone</th>
@@ -325,6 +326,7 @@ function Suppliers() {
                   {suppliers.map((supplier) => (
                     <tr key={supplier._id}>
                       <td className="table-primary">{supplier.name}</td>
+                      <td>{supplier.productCount ?? 0}</td>
                       <td className="table-muted">
                         {supplier.contactPerson || '—'}
                       </td>
