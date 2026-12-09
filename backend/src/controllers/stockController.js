@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const StockTransaction = require('../models/StockTransaction');
+const { recordAudit } = require('../utils/auditHelper');
 
 /**
  * @desc    Increase product stock (Stock In)
@@ -45,6 +46,14 @@ async function stockIn(req, res, next) {
       newQuantity: product.quantity,
       reference: reference ? String(reference).trim() : '',
       notes: notes ? String(notes).trim() : '',
+    });
+
+    await recordAudit({
+      action: 'STOCK_IN',
+      entityType: 'Product',
+      entityId: product._id,
+      details: `Stock in +${qty} for ${product.name} (${previousQuantity} -> ${product.quantity})`,
+      req,
     });
 
     return res.status(200).json({
@@ -161,6 +170,14 @@ async function adjustStock(req, res, next) {
       notes: notes ? String(notes).trim() : '',
     });
 
+    await recordAudit({
+      action: 'STOCK_ADJUSTMENT',
+      entityType: 'Product',
+      entityId: product._id,
+      details: `Adjusted ${product.name} (${previousQuantity} -> ${product.quantity}): ${reason}`,
+      req,
+    });
+
     return res.status(200).json({
       success: true,
       message: 'Stock adjusted successfully',
@@ -224,6 +241,14 @@ async function stockOut(req, res, next) {
       newQuantity: product.quantity,
       reference: reference ? String(reference).trim() : '',
       notes: notes ? String(notes).trim() : '',
+    });
+
+    await recordAudit({
+      action: 'STOCK_OUT',
+      entityType: 'Product',
+      entityId: product._id,
+      details: `Stock out -${qty} for ${product.name} (${previousQuantity} -> ${product.quantity})`,
+      req,
     });
 
     return res.status(200).json({
