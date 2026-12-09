@@ -21,6 +21,19 @@ export function AuthProvider({ children }) {
   )
 
   useEffect(() => {
+    function handleUnauthorized() {
+      localStorage.removeItem('ims_token')
+      localStorage.removeItem('ims_user')
+      setToken('')
+      setUser(null)
+      setIsLoading(false)
+    }
+
+    window.addEventListener('ims:unauthorized', handleUnauthorized)
+    return () => window.removeEventListener('ims:unauthorized', handleUnauthorized)
+  }, [])
+
+  useEffect(() => {
     if (!token) return undefined
 
     let active = true

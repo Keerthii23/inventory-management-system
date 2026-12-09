@@ -139,3 +139,8 @@ Liveness endpoint: `GET /api/health` (API process is running). Readiness endpoin
 - **Stock Operations**: Stock In, Stock Out, Stock Adjustment, Stock Transfers, Reservations, Returns, and Transaction History.
 - **Procurement & Logistics**: Categories, Suppliers (with details & purchase history), Purchase Orders (printable), Goods Receiving, and Multi-Warehouse Inventory.
 - **Analytics & Governance**: Live Dashboard, Analytics, Stock Movement & Valuation Reports, Supplier Performance, CSV Export, In-App Notifications, Audit Logs, System Settings, Authentication, and Role-Based Access Control (`admin` / `staff`).
+
+
+## Session Expiry
+
+The frontend validates stored sessions on startup. If an authenticated API request returns HTTP 401, the session is cleared and protected pages redirect the user to the login screen.
