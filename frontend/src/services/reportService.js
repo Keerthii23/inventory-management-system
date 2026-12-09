@@ -33,3 +33,14 @@ export async function getInventoryValuationReport(category = '') {
   }
   return data
 }
+
+export async function getSupplierPerformanceReport() {
+  const response = await fetch(
+    `${API_BASE_URL}/api/reports/supplier-performance`
+  )
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to fetch supplier performance')
+  }
+  return data
+}

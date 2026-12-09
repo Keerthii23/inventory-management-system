@@ -1,4 +1,5 @@
 const Product = require('../models/Product');
+const PurchaseOrder = require('../models/PurchaseOrder');
 const StockTransaction = require('../models/StockTransaction');
 
 /**
@@ -74,7 +75,63 @@ module.exports = {
   getInventoryAnalytics,
   getStockMovementReport,
   getInventoryValuationReport,
+  getSupplierPerformanceReport,
 };
+
+/**
+ * @desc    Get supplier performance report
+ * @route   GET /api/reports/supplier-performance
+ */
+async function getSupplierPerformanceReport(req, res, next) {
+  try {
+    const orders = await PurchaseOrder.find()
+      .populate('supplier', 'name email')
+      .lean();
+
+    const statsMap = {};
+    for (const order of orders) {
+      const supId = order.supplier?._id
+        ? String(order.supplier._id)
+        : 'unknown';
+      if (!statsMap[supId]) {
+        statsMap[supId] = {
+          supplierId: supId,
+          supplierName: order.supplier?.name || 'Unknown Supplier',
+          totalOrders: 0,
+          receivedOrders: 0,
+          cancelledOrders: 0,
+          totalSpend: 0,
+        };
+      }
+      statsMap[supId].totalOrders += 1;
+      if (order.status === 'RECEIVED') {
+        statsMap[supId].receivedOrders += 1;
+        const orderTotal = (order.items || []).reduce(
+          (sum, i) => sum + (i.quantity || 0) * (i.unitCost || 0),
+          0
+        );
+        statsMap[supId].totalSpend += orderTotal;
+      } else if (order.status === 'CANCELLED') {
+        statsMap[supId].cancelledOrders += 1;
+      }
+    }
+
+    const report = Object.values(statsMap).map((s) => ({
+      ...s,
+      fulfillmentRate:
+        s.totalOrders > 0
+          ? Math.round((s.receivedOrders / s.totalOrders) * 100)
+          : 0,
+    }));
+
+    return res.status(200).json({
+      success: true,
+      data: report.sort((a, b) => b.totalSpend - a.totalSpend),
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
 
 /**
  * @desc    Get inventory valuation report
