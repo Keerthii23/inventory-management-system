@@ -334,21 +334,42 @@ async function createGoodsReceipt(req, res, next) {
       });
     }
 
-    const { receivedBy, notes } = req.body;
+    const { receivedBy, notes, items: requestedItems } = req.body;
+    const receivedMap = new Map();
+    if (Array.isArray(requestedItems)) {
+      for (const reqItem of requestedItems) {
+        if (reqItem.product && Number(reqItem.receivedQuantity) > 0) {
+          receivedMap.set(String(reqItem.product), Number(reqItem.receivedQuantity));
+        }
+      }
+    }
+
     const receivedItems = [];
 
     for (const item of order.items) {
-      const product = await Product.findById(item.product);
+      const remaining = Math.max(0, item.quantity - (item.receivedQuantity || 0));
+      if (remaining === 0) continue;
+
+      const requestedQty = receivedMap.size > 0
+        ? receivedMap.get(String(item.product)) || 0
+        : remaining;
+      const qtyToReceive = Math.min(remaining, Math.max(0, requestedQty));
+      if (qtyToReceive <= 0) continue;
+
+      const product = await Product.findByIdAndUpdate(
+        item.product,
+        { $inc: { quantity: qtyToReceive } },
+        { new: true }
+      );
       if (!product) continue;
 
-      const previousQuantity = product.quantity;
-      product.quantity += item.quantity;
-      await product.save();
+      const previousQuantity = product.quantity - qtyToReceive;
+      item.receivedQuantity = (item.receivedQuantity || 0) + qtyToReceive;
 
       await StockTransaction.create({
         product: product._id,
         type: 'IN',
-        quantity: item.quantity,
+        quantity: qtyToReceive,
         previousQuantity,
         newQuantity: product.quantity,
         reference: order.orderNumber,
@@ -359,7 +380,14 @@ async function createGoodsReceipt(req, res, next) {
 
       receivedItems.push({
         product: product._id,
-        receivedQuantity: item.quantity,
+        receivedQuantity: qtyToReceive,
+      });
+    }
+
+    if (receivedItems.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'No valid quantities specified to receive',
       });
     }
 
@@ -371,8 +399,11 @@ async function createGoodsReceipt(req, res, next) {
       notes: notes ? String(notes).trim() : '',
     });
 
-    order.status = 'RECEIVED';
-    order.receivedDate = new Date();
+    const allReceived = order.items.every(
+      (i) => (i.receivedQuantity || 0) >= i.quantity
+    );
+    order.status = allReceived ? 'RECEIVED' : 'PARTIAL';
+    if (allReceived) order.receivedDate = new Date();
     await order.save();
 
     return res.status(201).json({
