@@ -1,50 +1,101 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  INVENTORY_DISTRIBUTION,
-  QUICK_LINKS,
-  RECENT_ACTIVITIES,
-  SUMMARY_CARDS,
-} from '../data/dashboardData'
+import { QUICK_LINKS } from '../data/dashboardData'
+import { getDashboardSummary } from '../services/dashboardService'
 import { getLowStockProducts } from '../services/productService'
 
+const TONES = ['primary', 'info', 'success', 'warning']
+
 function Dashboard() {
+  const [summary, setSummary] = useState(null)
   const [lowStockItems, setLowStockItems] = useState([])
-  const [isLoadingAlerts, setIsLoadingAlerts] = useState(true)
-  const [alertsError, setAlertsError] = useState('')
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     let cancelled = false
-    getLowStockProducts()
-      .then((result) => {
-        if (!cancelled) setLowStockItems(result.data || [])
+    Promise.all([getDashboardSummary(), getLowStockProducts()])
+      .then(([summaryRes, alertsRes]) => {
+        if (cancelled) return
+        setSummary(summaryRes.data)
+        setLowStockItems(alertsRes.data || [])
       })
       .catch((err) => {
         if (!cancelled) {
-          setAlertsError(err.message || 'Unable to load low-stock alerts')
+          setError(err.message || 'Unable to load dashboard data')
         }
       })
       .finally(() => {
-        if (!cancelled) setIsLoadingAlerts(false)
+        if (!cancelled) setIsLoading(false)
       })
     return () => {
       cancelled = true
     }
   }, [])
+
+  const cards = [
+    {
+      id: 'products',
+      title: 'Total Products',
+      value: summary ? String(summary.totalProducts) : '—',
+      description: 'Active SKUs in catalog',
+      icon: '📦',
+      tone: 'primary',
+    },
+    {
+      id: 'categories',
+      title: 'Total Categories',
+      value: summary ? String(summary.totalCategories) : '—',
+      description: 'Organized product groups',
+      icon: '🗂️',
+      tone: 'info',
+    },
+    {
+      id: 'suppliers',
+      title: 'Total Suppliers',
+      value: summary ? String(summary.totalSuppliers) : '—',
+      description: 'Verified vendor partners',
+      icon: '🚚',
+      tone: 'success',
+    },
+    {
+      id: 'low-stock',
+      title: 'Low Stock Items',
+      value: summary ? String(summary.lowStockCount) : '—',
+      description: 'Require reorder attention',
+      icon: '⚠️',
+      tone: 'warning',
+    },
+  ]
+
+  const distribution = summary?.categoryDistribution || []
+  const recentTx = summary?.recentTransactions || []
+
   return (
     <section className="dashboard">
       <div className="dashboard-header">
         <div>
           <h1 className="page-title">Inventory Dashboard</h1>
           <p className="page-subtitle">
-            Welcome back. Here is a snapshot of your inventory status.
+            Live overview of your inventory, stock alerts, and activity.
           </p>
         </div>
-        <span className="dashboard-overview-badge">Overview • Sample Data</span>
+        <span className="dashboard-overview-badge">
+          Value: $
+          {summary
+            ? Number(summary.totalInventoryValue || 0).toFixed(2)
+            : '0.00'}
+        </span>
       </div>
 
+      {error && (
+        <div className="alert alert-danger" role="alert">
+          {error}
+        </div>
+      )}
+
       <div className="stats-grid">
-        {SUMMARY_CARDS.map((card) => (
+        {cards.map((card) => (
           <div key={card.id} className="card stat-card">
             <div className="stat-card-top">
               <span className="stat-label">{card.title}</span>
@@ -55,7 +106,7 @@ function Dashboard() {
                 {card.icon}
               </span>
             </div>
-            <p className="stat-value">{card.value}</p>
+            <p className="stat-value">{isLoading ? '...' : card.value}</p>
             <p className="stat-desc">{card.description}</p>
           </div>
         ))}
@@ -67,40 +118,58 @@ function Dashboard() {
             <h2 className="card-title">Inventory Overview</h2>
             <span className="card-meta">By Category</span>
           </div>
-          <div className="overview-list">
-            {INVENTORY_DISTRIBUTION.map((item) => (
-              <div key={item.category} className="overview-item">
-                <div className="overview-item-header">
-                  <span className="overview-label">{item.category}</span>
-                  <span className="overview-count">
-                    {item.count} items ({item.percentage}%)
-                  </span>
+          {distribution.length === 0 ? (
+            <p className="card-meta">No category distribution data yet.</p>
+          ) : (
+            <div className="overview-list">
+              {distribution.map((item, idx) => (
+                <div key={item.category} className="overview-item">
+                  <div className="overview-item-header">
+                    <span className="overview-label">{item.category}</span>
+                    <span className="overview-count">
+                      {item.count} items ({item.percentage}%)
+                    </span>
+                  </div>
+                  <div className="progress-track">
+                    <div
+                      className={`progress-fill progress-fill-${TONES[idx % TONES.length]}`}
+                      style={{ width: `${item.percentage}%` }}
+                    />
+                  </div>
                 </div>
-                <div className="progress-track">
-                  <div
-                    className={`progress-fill progress-fill-${item.tone}`}
-                    style={{ width: `${item.percentage}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="card">
           <div className="card-header">
             <h2 className="card-title">Recent Activity</h2>
-            <span className="card-meta">Latest Updates</span>
+            <Link to="/transactions" className="card-link">
+              View all
+            </Link>
           </div>
-          <ul className="activity-list">
-            {RECENT_ACTIVITIES.map((activity) => (
-              <li key={activity.id} className="activity-item">
-                <div className="activity-title">{activity.action}</div>
-                <div className="activity-detail">{activity.detail}</div>
-                <div className="activity-date">{activity.date}</div>
-              </li>
-            ))}
-          </ul>
+          {recentTx.length === 0 ? (
+            <p className="card-meta">No recent stock transactions.</p>
+          ) : (
+            <ul className="activity-list">
+              {recentTx.map((tx) => (
+                <li key={tx._id} className="activity-item">
+                  <div className="activity-title">
+                    {tx.type} — {tx.product?.name || 'Product'}
+                  </div>
+                  <div className="activity-detail">
+                    {tx.previousQuantity} → {tx.newQuantity}{' '}
+                    {tx.product?.unit || 'pcs'}
+                    {tx.reason ? ` (${tx.reason})` : ''}
+                  </div>
+                  <div className="activity-date">
+                    {new Date(tx.createdAt).toLocaleString()}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
 
@@ -112,16 +181,13 @@ function Dashboard() {
               View all
             </Link>
           </div>
-          {isLoadingAlerts && <p className="card-meta">Loading alerts...</p>}
-          {!isLoadingAlerts && alertsError && (
-            <p className="field-error">{alertsError}</p>
-          )}
-          {!isLoadingAlerts && !alertsError && lowStockItems.length === 0 && (
+          {isLoading && <p className="card-meta">Loading alerts...</p>}
+          {!isLoading && lowStockItems.length === 0 && (
             <p className="card-meta">
               All products are above their reorder levels.
             </p>
           )}
-          {!isLoadingAlerts && !alertsError && lowStockItems.length > 0 && (
+          {!isLoading && lowStockItems.length > 0 && (
             <div className="table-responsive">
               <table className="data-table">
                 <thead>
