@@ -3,6 +3,10 @@ const cors = require('cors');
 const dotenv = require('dotenv');
 const connectDB = require('./config/db');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
+const {
+  createRateLimiter,
+  securityHeaders,
+} = require('./middleware/securityMiddleware');
 const auditRoutes = require('./routes/auditRoutes');
 const authRoutes = require('./routes/authRoutes');
 const categoryRoutes = require('./routes/categoryRoutes');
@@ -24,6 +28,7 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+app.use(securityHeaders);
 app.use(cors());
 app.use(express.json());
 
@@ -35,7 +40,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/audit-logs', auditRoutes);
-app.use('/api/auth', authRoutes);
+app.use('/api/auth', createRateLimiter({ windowMs: 60 * 1000, max: 30 }), authRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/dashboard', dashboardRoutes);
