@@ -8,6 +8,7 @@ import GoodsReceiving from './pages/GoodsReceiving'
 import Products from './pages/Products'
 import PurchaseOrders from './pages/PurchaseOrders'
 import Reports from './pages/Reports'
+import Reservations from './pages/Reservations'
 import StockAdjustment from './pages/StockAdjustment'
 import StockIn from './pages/StockIn'
 import StockOut from './pages/StockOut'
@@ -30,6 +31,7 @@ function App() {
           <Route path="/stock-out" element={<StockOut />} />
           <Route path="/stock-adjustment" element={<StockAdjustment />} />
           <Route path="/stock-transfers" element={<StockTransfers />} />
+          <Route path="/reservations" element={<Reservations />} />
           <Route path="/transactions" element={<TransactionHistory />} />
           <Route path="/categories" element={<Categories />} />
           <Route path="/suppliers" element={<Suppliers />} />
