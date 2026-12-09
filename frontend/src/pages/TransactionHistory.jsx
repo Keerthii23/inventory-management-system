@@ -10,15 +10,18 @@ function getTypeBadge(type) {
 function TransactionHistory() {
   const [transactions, setTransactions] = useState([])
   const [typeFilter, setTypeFilter] = useState('')
+  const [page, setPage] = useState(1)
+  const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 })
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let cancelled = false
-    getTransactions(typeFilter)
+    getTransactions(typeFilter, page, 15)
       .then((result) => {
         if (!cancelled) {
           setTransactions(result.data || [])
+          if (result.pagination) setPagination(result.pagination)
           setError('')
         }
       })
@@ -33,10 +36,11 @@ function TransactionHistory() {
     return () => {
       cancelled = true
     }
-  }, [typeFilter])
+  }, [typeFilter, page])
 
   function handleFilterChange(event) {
     setIsLoading(true)
+    setPage(1)
     setTypeFilter(event.target.value)
   }
 
@@ -137,6 +141,35 @@ function TransactionHistory() {
                 })}
               </tbody>
             </table>
+          </div>
+          <div className="form-actions" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+            <span className="card-meta">
+              Page {pagination.page} of {pagination.totalPages} ({pagination.total} records)
+            </span>
+            <div className="table-actions">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={pagination.page <= 1}
+                onClick={() => {
+                  setIsLoading(true)
+                  setPage((p) => Math.max(1, p - 1))
+                }}
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={pagination.page >= pagination.totalPages}
+                onClick={() => {
+                  setIsLoading(true)
+                  setPage((p) => p + 1)
+                }}
+              >
+                Next
+              </button>
+            </div>
           </div>
         </div>
       )}

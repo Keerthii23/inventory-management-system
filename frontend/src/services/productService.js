@@ -17,6 +17,8 @@ export async function getProducts(filters = {}) {
   }
   if (filters.sortBy) params.set('sortBy', filters.sortBy)
   if (filters.sortOrder) params.set('sortOrder', filters.sortOrder)
+  if (filters.page) params.set('page', filters.page)
+  if (filters.limit) params.set('limit', filters.limit)
   const query = params.toString() ? `?${params.toString()}` : ''
 
   const response = await fetch(`${API_BASE_URL}/api/products${query}`)

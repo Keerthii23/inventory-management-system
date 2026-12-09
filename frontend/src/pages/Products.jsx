@@ -26,12 +26,15 @@ const INITIAL_FILTERS = {
   maxPrice: '',
   sortBy: 'createdAt',
   sortOrder: 'desc',
+  page: 1,
+  limit: 10,
 }
 
 function Products() {
   const { user } = useAuth()
   const isAdmin = user?.role === 'admin'
   const [products, setProducts] = useState([])
+  const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 })
   const [categories, setCategories] = useState([])
   const [suppliers, setSuppliers] = useState([])
   const [warehouses, setWarehouses] = useState([])
@@ -64,6 +67,7 @@ function Products() {
       .then((result) => {
         if (!cancelled) {
           setProducts(result.data || [])
+          if (result.pagination) setPagination(result.pagination)
           setError('')
         }
       })
@@ -81,7 +85,12 @@ function Products() {
   function handleFilterChange(event) {
     const { name, value } = event.target
     setIsLoading(true)
-    setFilters((prev) => ({ ...prev, [name]: value }))
+    setFilters((prev) => ({ ...prev, [name]: value, page: 1 }))
+  }
+
+  function handlePageChange(nextPage) {
+    setIsLoading(true)
+    setFilters((prev) => ({ ...prev, page: nextPage }))
   }
 
   function clearFilters() {
@@ -431,6 +440,47 @@ function Products() {
                 })}
               </tbody>
             </table>
+          </div>
+          <div className="form-actions" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+            <span className="card-meta">
+              Page {pagination.page} of {pagination.totalPages} ({pagination.total} items)
+            </span>
+            <div className="table-actions">
+              <select
+                aria-label="Items per page"
+                className="select"
+                style={{ width: 'auto' }}
+                value={filters.limit}
+                onChange={(e) => {
+                  setIsLoading(true)
+                  setFilters((prev) => ({
+                    ...prev,
+                    limit: Number(e.target.value),
+                    page: 1,
+                  }))
+                }}
+              >
+                <option value={10}>10 / page</option>
+                <option value={25}>25 / page</option>
+                <option value={50}>50 / page</option>
+              </select>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={pagination.page <= 1}
+                onClick={() => handlePageChange(pagination.page - 1)}
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={pagination.page >= pagination.totalPages}
+                onClick={() => handlePageChange(pagination.page + 1)}
+              >
+                Next
+              </button>
+            </div>
           </div>
         </div>
       )}

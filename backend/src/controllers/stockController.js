@@ -73,13 +73,29 @@ async function getTransactions(req, res, next) {
       filter.type = req.query.type;
     }
 
+    const total = await StockTransaction.countDocuments(filter);
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = hasPagination
+      ? Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 15))
+      : Math.max(1, total || 1);
+    const skip = hasPagination ? (page - 1) * limit : 0;
+
     const transactions = await StockTransaction.find(filter)
       .populate('product', 'name sku unit')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit);
 
     return res.status(200).json({
       success: true,
       count: transactions.length,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
       data: transactions,
     });
   } catch (error) {

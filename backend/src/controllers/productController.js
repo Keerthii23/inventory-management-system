@@ -101,10 +101,28 @@ async function getProducts(req, res, next) {
     const sortField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
     const order = sortOrder === 'asc' ? 1 : -1;
 
-    const products = await Product.find(filter).sort({ [sortField]: order });
+    const total = await Product.countDocuments(filter);
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = hasPagination
+      ? Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 10))
+      : Math.max(1, total || 1);
+    const skip = hasPagination ? (page - 1) * limit : 0;
+
+    const products = await Product.find(filter)
+      .sort({ [sortField]: order })
+      .skip(skip)
+      .limit(limit);
+
     res.status(200).json({
       success: true,
       count: products.length,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
       data: products,
     });
   } catch (error) {
