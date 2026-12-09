@@ -63,6 +63,25 @@ inventory-management-system/
    npm install
    ```
 
+## Environment Configuration
+
+Create a local backend environment file before starting the API:
+
+```bash
+cd backend
+cp .env.example .env
+```
+
+Set `MONGO_URI` to your MongoDB connection string and configure `JWT_SECRET` with a unique random value of at least 32 characters. Set `CORS_ORIGIN` to the frontend origin; multiple origins can be separated by commas.
+
+Generate a strong JWT secret with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+```
+
+For production, use `backend/.env.production.example` as the required-variable reference. Production startup fails when the database URI, strong JWT secret, or CORS allowlist is missing.
+
 ## Frontend Startup Instructions
 
 From the `frontend/` directory:

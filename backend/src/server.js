@@ -4,6 +4,11 @@ const dotenv = require('dotenv');
 const connectDB = require('./config/db');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 const {
+  getAllowedOrigins,
+  isOriginAllowed,
+  validateRuntimeConfig,
+} = require('./utils/runtimeConfig');
+const {
   createRateLimiter,
   securityHeaders,
 } = require('./middleware/securityMiddleware');
@@ -30,7 +35,17 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 app.use(securityHeaders);
-app.use(cors());
+const allowedOrigins = getAllowedOrigins(process.env.CORS_ORIGIN);
+app.use(cors({
+  origin(origin, callback) {
+    if (isOriginAllowed(origin, allowedOrigins, process.env.NODE_ENV)) {
+      return callback(null, true);
+    }
+    const error = new Error('Origin not allowed by CORS');
+    error.status = 403;
+    return callback(error);
+  },
+}));
 app.use(express.json({ limit: '1mb' }));
 
 app.get('/api/health', (req, res) => {
@@ -61,6 +76,7 @@ app.use(notFound);
 app.use(errorHandler);
 
 async function startServer() {
+  validateRuntimeConfig();
   if (process.env.MONGO_URI) {
     await connectDB();
   } else {

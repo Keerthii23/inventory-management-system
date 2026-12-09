@@ -13,7 +13,39 @@ const { createRateLimiter } = require('../src/middleware/securityMiddleware');
 const { buildGoodsReceiptPlan } = require('../src/utils/goodsReceiptUtils');
 const { validateWarehouseTransfer } = require('../src/utils/warehouseTransferValidation');
 const { getReservationTransitionError } = require('../src/utils/reservationTransitions');
+const { getAllowedOrigins, isOriginAllowed, validateRuntimeConfig } = require('../src/utils/runtimeConfig');
 const { validateStockAdjustment, getAvailableQuantity } = require('../src/utils/stockValidation');
+
+test('runtime configuration parses and enforces allowed origins', () => {
+  const origins = getAllowedOrigins('https://app.example.com, https://admin.example.com ');
+  assert.deepEqual(origins, ['https://app.example.com', 'https://admin.example.com']);
+  assert.equal(isOriginAllowed('https://app.example.com', origins, 'production'), true);
+  assert.equal(isOriginAllowed('https://attacker.example', origins, 'production'), false);
+  assert.equal(isOriginAllowed(undefined, origins, 'production'), true);
+  assert.equal(isOriginAllowed('http://localhost:5173', [], 'development'), true);
+});
+
+test('production runtime requires database, JWT, and CORS configuration', () => {
+  assert.throws(
+    () => validateRuntimeConfig({ NODE_ENV: 'production' }),
+    /MONGO_URI, JWT_SECRET, CORS_ORIGIN/
+  );
+  assert.throws(
+    () => validateRuntimeConfig({
+      NODE_ENV: 'production',
+      MONGO_URI: 'mongodb://localhost/ims',
+      JWT_SECRET: 'short',
+      CORS_ORIGIN: 'https://app.example.com',
+    }),
+    /at least 32 characters/
+  );
+  assert.equal(validateRuntimeConfig({
+    NODE_ENV: 'production',
+    MONGO_URI: 'mongodb://localhost/ims',
+    JWT_SECRET: 'a'.repeat(32),
+    CORS_ORIGIN: 'https://app.example.com',
+  }), true);
+});
 
 test('reservation transitions distinguish missing and already-processed reservations', () => {
   assert.equal(getReservationTransitionError(null, 'released').statusCode, 404);
