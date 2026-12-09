@@ -97,12 +97,6 @@ function EditProduct() {
       newErrors.price = 'Price cannot be negative'
     }
 
-    if (formData.quantity === '' || Number.isNaN(Number(formData.quantity))) {
-      newErrors.quantity = 'Quantity is required'
-    } else if (Number(formData.quantity) < 0) {
-      newErrors.quantity = 'Quantity cannot be negative'
-    }
-
     if (
       formData.reorderLevel !== '' &&
       (Number.isNaN(Number(formData.reorderLevel)) ||
@@ -132,9 +126,7 @@ function EditProduct() {
         description: formData.description.trim(),
         category: formData.category.trim(),
         supplierId: formData.supplierId || null,
-        warehouseId: formData.warehouseId || null,
         price: Number(formData.price),
-        quantity: Number(formData.quantity),
         reorderLevel:
           formData.reorderLevel === '' ? 10 : Number(formData.reorderLevel),
         unit: formData.unit.trim() || 'pcs',
@@ -280,7 +272,7 @@ function EditProduct() {
                   name="warehouseId"
                   className="select"
                   value={formData.warehouseId}
-                  onChange={handleChange}
+                  disabled
                 >
                   <option value="">Select a warehouse (optional)</option>
                   {warehouses.map((wh) => (
@@ -289,6 +281,7 @@ function EditProduct() {
                     </option>
                   ))}
                 </select>
+                <p className="page-subtitle">Use Stock Transfers to move inventory between warehouses.</p>
               </div>
 
               <div className="form-group">
@@ -323,12 +316,12 @@ function EditProduct() {
                   step="1"
                   className={`input ${errors.quantity ? 'input-error' : ''}`}
                   value={formData.quantity}
-                  onChange={handleChange}
-                  required
+                  readOnly
+                  aria-describedby="quantity-help"
                 />
-                {errors.quantity && (
-                  <span className="field-error">{errors.quantity}</span>
-                )}
+                <p id="quantity-help" className="page-subtitle">
+                  Use Stock In, Stock Out, or Stock Adjustment to change inventory quantity.
+                </p>
               </div>
 
               <div className="form-group">
