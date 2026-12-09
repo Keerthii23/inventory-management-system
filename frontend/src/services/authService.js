@@ -29,7 +29,11 @@ export async function getCurrentUser(token) {
     headers: { Authorization: `Bearer ${token}` },
   })
   const data = await response.json()
-  if (!response.ok) throw new Error(data.message || 'Session expired')
+  if (!response.ok) {
+    const error = new Error(data.message || 'Session expired')
+    error.status = response.status
+    throw error
+  }
   return data
 }
 
