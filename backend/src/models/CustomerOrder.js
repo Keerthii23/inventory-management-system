@@ -55,4 +55,6 @@ const customerOrderSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+customerOrderSchema.index({ status: 1, createdAt: -1 });
+
 module.exports = mongoose.model('CustomerOrder', customerOrderSchema);

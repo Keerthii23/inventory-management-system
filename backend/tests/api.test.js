@@ -13,8 +13,28 @@ const { createRateLimiter } = require('../src/middleware/securityMiddleware');
 const { buildGoodsReceiptPlan } = require('../src/utils/goodsReceiptUtils');
 const { validateWarehouseTransfer } = require('../src/utils/warehouseTransferValidation');
 const { getReservationTransitionError } = require('../src/utils/reservationTransitions');
+const Reservation = require('../src/models/Reservation');
+const StockTransfer = require('../src/models/StockTransfer');
+const GoodsReceipt = require('../src/models/GoodsReceipt');
+const ReturnRecord = require('../src/models/ReturnRecord');
+const CustomerOrder = require('../src/models/CustomerOrder');
+const AuditLog = require('../src/models/AuditLog');
 const { getAllowedOrigins, isOriginAllowed, validateRuntimeConfig } = require('../src/utils/runtimeConfig');
 const { validateStockAdjustment, getAvailableQuantity } = require('../src/utils/stockValidation');
+
+test('operational MongoDB models declare indexes for common list and lookup queries', () => {
+  const hasIndex = (schema, expected) =>
+    schema.indexes().some(([keys]) => JSON.stringify(keys) === JSON.stringify(expected));
+
+  assert.equal(hasIndex(Reservation.schema, { status: 1, createdAt: -1 }), true);
+  assert.equal(hasIndex(Reservation.schema, { product: 1, status: 1, createdAt: -1 }), true);
+  assert.equal(hasIndex(StockTransfer.schema, { status: 1, createdAt: -1 }), true);
+  assert.equal(hasIndex(GoodsReceipt.schema, { purchaseOrder: 1, createdAt: -1 }), true);
+  assert.equal(hasIndex(ReturnRecord.schema, { product: 1, createdAt: -1 }), true);
+  assert.equal(hasIndex(CustomerOrder.schema, { status: 1, createdAt: -1 }), true);
+  assert.equal(hasIndex(AuditLog.schema, { action: 1, createdAt: -1 }), true);
+  assert.equal(hasIndex(AuditLog.schema, { entityType: 1, entityId: 1, createdAt: -1 }), true);
+});
 
 test('runtime configuration parses and enforces allowed origins', () => {
   const origins = getAllowedOrigins('https://app.example.com, https://admin.example.com ');

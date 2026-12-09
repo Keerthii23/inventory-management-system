@@ -31,4 +31,7 @@ const reservationSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+reservationSchema.index({ status: 1, createdAt: -1 });
+reservationSchema.index({ product: 1, status: 1, createdAt: -1 });
+
 module.exports = mongoose.model('Reservation', reservationSchema);
