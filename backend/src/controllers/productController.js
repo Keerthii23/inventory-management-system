@@ -55,7 +55,12 @@ async function getProducts(req, res, next) {
           .replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
         'i'
       );
-      filter.$or = [{ name: regex }, { sku: regex }, { description: regex }];
+      filter.$or = [
+        { name: regex },
+        { sku: regex },
+        { description: regex },
+        { barcode: regex },
+      ];
     }
 
     if (category && String(category).trim()) {
@@ -270,11 +275,43 @@ module.exports = {
   getProducts,
   getLowStockProducts,
   getExpiringProducts,
+  getProductByBarcode,
   getProductById,
   createProduct,
   updateProduct,
   deleteProduct,
 };
+
+/**
+ * @desc    Get product by barcode
+ * @route   GET /api/products/barcode/:code
+ */
+async function getProductByBarcode(req, res, next) {
+  try {
+    const code = req.params.code ? String(req.params.code).trim() : '';
+    if (!code) {
+      return res.status(400).json({
+        success: false,
+        message: 'Barcode is required',
+      });
+    }
+
+    const product = await Product.findOne({ barcode: code });
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        message: 'Product not found for this barcode',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: product,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
 
 /**
  * @desc    Get products expiring within N days (default 30) or already expired

@@ -16,6 +16,7 @@ const INITIAL_FORM_STATE = {
   expiryDate: '',
   batchNumber: '',
   lotNumber: '',
+  barcode: '',
 }
 
 function AddProduct() {
@@ -110,6 +111,7 @@ function AddProduct() {
         expiryDate: formData.expiryDate || null,
         batchNumber: formData.batchNumber.trim(),
         lotNumber: formData.lotNumber.trim(),
+        barcode: formData.barcode.trim(),
       }
 
       const result = await addProduct(payload)
@@ -343,6 +345,21 @@ function AddProduct() {
                 className="input"
                 placeholder="e.g. LOT-001"
                 value={formData.lotNumber}
+                onChange={handleChange}
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="barcode" className="form-label">
+                Barcode
+              </label>
+              <input
+                id="barcode"
+                name="barcode"
+                type="text"
+                className="input"
+                placeholder="e.g. 8901234567890"
+                value={formData.barcode}
                 onChange={handleChange}
               />
             </div>
