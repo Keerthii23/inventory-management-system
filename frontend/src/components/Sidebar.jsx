@@ -17,6 +17,7 @@ const NAV_ITEMS = [
   { to: '/goods-receiving', label: 'Goods Receiving' },
   { to: '/reports', label: 'Reports' },
   { to: '/notifications', label: 'Notifications' },
+  { to: '/audit-logs', label: 'Audit Logs' },
 ]
 
 function Sidebar({ isOpen, onClose }) {

@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import MainLayout from './components/MainLayout'
 import { AuthProvider } from './context/AuthContext'
 import AddProduct from './pages/AddProduct'
+import AuditLogs from './pages/AuditLogs'
 import Categories from './pages/Categories'
 import Dashboard from './pages/Dashboard'
 import EditProduct from './pages/EditProduct'
@@ -50,6 +51,7 @@ function App() {
           <Route path="/goods-receiving" element={<GoodsReceiving />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="/notifications" element={<Notifications />} />
+          <Route path="/audit-logs" element={<AuditLogs />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
