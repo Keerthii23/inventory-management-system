@@ -1,4 +1,5 @@
 const express = require('express');
+const { authorize, protect } = require('../middleware/authMiddleware');
 const {
   getSuppliers,
   getSupplierById,
@@ -14,6 +15,6 @@ router
   .route('/:id')
   .get(getSupplierById)
   .put(updateSupplier)
-  .delete(deleteSupplier);
+  .delete(protect, authorize('admin'), deleteSupplier);
 
 module.exports = router;

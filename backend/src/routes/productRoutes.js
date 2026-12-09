@@ -1,4 +1,5 @@
 const express = require('express');
+const { authorize, protect } = require('../middleware/authMiddleware');
 const {
   getProducts,
   getLowStockProducts,
@@ -16,6 +17,10 @@ router.route('/').get(getProducts).post(createProduct);
 router.get('/low-stock', getLowStockProducts);
 router.get('/expiring', getExpiringProducts);
 router.get('/barcode/:code', getProductByBarcode);
-router.route('/:id').get(getProductById).put(updateProduct).delete(deleteProduct);
+router
+  .route('/:id')
+  .get(getProductById)
+  .put(updateProduct)
+  .delete(protect, authorize('admin'), deleteProduct);
 
 module.exports = router;
