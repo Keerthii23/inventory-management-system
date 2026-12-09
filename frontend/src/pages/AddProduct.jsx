@@ -14,6 +14,8 @@ const INITIAL_FORM_STATE = {
   reorderLevel: '10',
   unit: 'pcs',
   expiryDate: '',
+  batchNumber: '',
+  lotNumber: '',
 }
 
 function AddProduct() {
@@ -106,6 +108,8 @@ function AddProduct() {
           formData.reorderLevel === '' ? 10 : Number(formData.reorderLevel),
         unit: formData.unit.trim() || 'pcs',
         expiryDate: formData.expiryDate || null,
+        batchNumber: formData.batchNumber.trim(),
+        lotNumber: formData.lotNumber.trim(),
       }
 
       const result = await addProduct(payload)
@@ -309,6 +313,36 @@ function AddProduct() {
                 type="date"
                 className="input"
                 value={formData.expiryDate}
+                onChange={handleChange}
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="batchNumber" className="form-label">
+                Batch Number
+              </label>
+              <input
+                id="batchNumber"
+                name="batchNumber"
+                type="text"
+                className="input"
+                placeholder="e.g. BATCH-2026-A"
+                value={formData.batchNumber}
+                onChange={handleChange}
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="lotNumber" className="form-label">
+                Lot Number
+              </label>
+              <input
+                id="lotNumber"
+                name="lotNumber"
+                type="text"
+                className="input"
+                placeholder="e.g. LOT-001"
+                value={formData.lotNumber}
                 onChange={handleChange}
               />
             </div>

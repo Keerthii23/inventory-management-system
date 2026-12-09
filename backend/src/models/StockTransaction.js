@@ -39,6 +39,16 @@ const stockTransactionSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    batchNumber: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    lotNumber: {
+      type: String,
+      trim: true,
+      default: '',
+    },
   },
   {
     timestamps: true,
