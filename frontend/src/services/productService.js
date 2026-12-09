@@ -103,3 +103,14 @@ export async function deleteProduct(id) {
 
   return data
 }
+
+export async function bulkImportProducts(products) {
+  const response = await fetch(`${API_BASE_URL}/api/products/bulk-import`, {
+    method: 'POST',
+    headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ products }),
+  })
+  const data = await response.json()
+  if (!response.ok) throw new Error(data.message || 'Failed to import products')
+  return data
+}

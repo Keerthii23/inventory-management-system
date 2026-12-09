@@ -303,7 +303,60 @@ module.exports = {
   createProduct,
   updateProduct,
   deleteProduct,
+  bulkImportProducts,
 };
+
+/**
+ * @desc    Bulk import products from array
+ * @route   POST /api/products/bulk-import
+ */
+async function bulkImportProducts(req, res, next) {
+  try {
+    const items = Array.isArray(req.body.products) ? req.body.products : null;
+    if (!items || items.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'products array is required and cannot be empty',
+      });
+    }
+
+    let importedCount = 0;
+    const errors = [];
+
+    for (let i = 0; i < items.length; i += 1) {
+      const row = items[i];
+      try {
+        await Product.create({
+          name: row.name ? String(row.name).trim() : '',
+          sku: row.sku ? String(row.sku).trim() : '',
+          category: row.category ? String(row.category).trim() : '',
+          price: Number(row.price),
+          quantity: row.quantity !== undefined ? Number(row.quantity) : 0,
+          reorderLevel:
+            row.reorderLevel !== undefined ? Number(row.reorderLevel) : 10,
+          unit: row.unit ? String(row.unit).trim() : 'pcs',
+          description: row.description ? String(row.description).trim() : '',
+        });
+        importedCount += 1;
+      } catch (err) {
+        errors.push({
+          row: i + 1,
+          sku: row.sku || '',
+          message: err.code === 11000 ? 'Duplicate SKU' : err.message,
+        });
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: `Imported ${importedCount} products`,
+      importedCount,
+      errors,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
 
 /**
  * @desc    Get product by barcode
