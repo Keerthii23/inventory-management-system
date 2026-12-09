@@ -54,8 +54,12 @@ export async function adjustStock(payload) {
   return data
 }
 
-export async function getTransactions(type = '') {
-  const query = type ? `?type=${encodeURIComponent(type)}` : ''
+export async function getTransactions(type = '', page = 1, limit = 15) {
+  const params = new URLSearchParams()
+  if (type) params.set('type', type)
+  if (page) params.set('page', page)
+  if (limit) params.set('limit', limit)
+  const query = params.toString() ? `?${params.toString()}` : ''
   const response = await fetch(`${API_BASE_URL}/api/stock/transactions${query}`)
   const data = await response.json()
 
