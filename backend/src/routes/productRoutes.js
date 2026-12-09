@@ -9,11 +9,13 @@ const {
   createProduct,
   updateProduct,
   deleteProduct,
+  bulkImportProducts,
 } = require('../controllers/productController');
 
 const router = express.Router();
 
 router.route('/').get(getProducts).post(createProduct);
+router.post('/bulk-import', protect, authorize('admin'), bulkImportProducts);
 router.get('/low-stock', getLowStockProducts);
 router.get('/expiring', getExpiringProducts);
 router.get('/barcode/:code', getProductByBarcode);

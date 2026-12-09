@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { getCategories } from '../services/categoryService'
-import { deleteProduct, getProducts } from '../services/productService'
+import {
+  bulkImportProducts,
+  deleteProduct,
+  getProducts,
+} from '../services/productService'
 import { getSuppliers } from '../services/supplierService'
 import { getWarehouses } from '../services/warehouseService'
 
@@ -42,6 +46,7 @@ function Products() {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
   const [actionError, setActionError] = useState('')
+  const [importMessage, setImportMessage] = useState('')
   const [deletingId, setDeletingId] = useState(null)
 
   useEffect(() => {
@@ -129,6 +134,45 @@ function Products() {
     }
   }
 
+  async function handleCsvUpload(event) {
+    const file = event.target.files?.[0]
+    if (!file) return
+    setActionError('')
+    setImportMessage('')
+    try {
+      const text = await file.text()
+      const lines = text.split(/\r?\n/).filter((l) => l.trim())
+      if (lines.length < 2) {
+        setActionError('CSV must include a header row and at least one product row')
+        return
+      }
+      const headers = lines[0].split(',').map((h) => h.trim().toLowerCase())
+      const rows = lines.slice(1).map((line) => {
+        const cols = line.split(',').map((c) => c.trim())
+        const obj = {}
+        headers.forEach((h, idx) => {
+          obj[h] = cols[idx] ?? ''
+        })
+        return {
+          name: obj.name,
+          sku: obj.sku,
+          category: obj.category,
+          price: Number(obj.price || 0),
+          quantity: Number(obj.quantity || 0),
+          reorderLevel: obj.reorderlevel ? Number(obj.reorderlevel) : 10,
+          unit: obj.unit || 'pcs',
+        }
+      })
+      const res = await bulkImportProducts(rows)
+      setImportMessage(res.message || `Imported ${res.importedCount} products`)
+      await loadProducts()
+    } catch (err) {
+      setActionError(err.message || 'CSV import failed')
+    } finally {
+      event.target.value = ''
+    }
+  }
+
   return (
     <section>
       <div className="page-header-row">
@@ -136,10 +180,29 @@ function Products() {
           <h1 className="page-title">Products</h1>
           <p className="page-subtitle">Manage your product catalog and stock.</p>
         </div>
-        <Link to="/products/add" className="btn btn-primary">
-          + Add Product
-        </Link>
+        <div className="table-actions">
+          {isAdmin && (
+            <label className="btn btn-secondary" style={{ cursor: 'pointer' }}>
+              Import CSV
+              <input
+                type="file"
+                accept=".csv"
+                onChange={handleCsvUpload}
+                style={{ display: 'none' }}
+              />
+            </label>
+          )}
+          <Link to="/products/add" className="btn btn-primary">
+            + Add Product
+          </Link>
+        </div>
       </div>
+
+      {importMessage && (
+        <div className="alert alert-success" role="status">
+          {importMessage}
+        </div>
+      )}
 
       <div className="card" style={{ marginBottom: '16px' }}>
         <div className="form-grid">
