@@ -1,7 +1,64 @@
 const Product = require('../models/Product');
 const Supplier = require('../models/Supplier');
+const Warehouse = require('../models/Warehouse');
 const { recordAudit } = require('../utils/auditHelper');
 const { escapeRegex, isValidObjectId } = require('../utils/validators');
+
+async function resolveWarehouseFields(body) {
+  if (!body.warehouseId) return { warehouseId: null };
+  if (!isValidObjectId(body.warehouseId)) {
+    const error = new Error('Invalid warehouse ID');
+    error.statusCode = 400;
+    throw error;
+  }
+  const warehouse = await Warehouse.findById(body.warehouseId);
+  if (!warehouse) {
+    const error = new Error('Selected warehouse not found');
+    error.statusCode = 404;
+    throw error;
+  }
+  return { warehouseId: warehouse._id };
+}
+
+function pickProductFields(body, fields) {
+  return Object.fromEntries(
+    fields
+      .filter((field) => Object.prototype.hasOwnProperty.call(body, field))
+      .map((field) => [field, body[field]])
+  );
+}
+
+const CREATE_PRODUCT_FIELDS = [
+  'name',
+  'sku',
+  'description',
+  'category',
+  'price',
+  'quantity',
+  'reorderLevel',
+  'unit',
+  'expiryDate',
+  'batchNumber',
+  'lotNumber',
+  'barcode',
+  'imageUrl',
+];
+
+const UPDATE_PRODUCT_FIELDS = [
+  'name',
+  'sku',
+  'description',
+  'category',
+  'supplier',
+  'price',
+  'reorderLevel',
+  'unit',
+  'expiryDate',
+  'batchNumber',
+  'lotNumber',
+  'barcode',
+  'imageUrl',
+];
 
 async function resolveSupplierFields(body) {
   if (!body.supplierId) {
@@ -158,10 +215,14 @@ async function getProductById(req, res, next) {
  */
 async function createProduct(req, res, next) {
   try {
-    const supplierFields = await resolveSupplierFields(req.body);
+    const [supplierFields, warehouseFields] = await Promise.all([
+      resolveSupplierFields(req.body),
+      resolveWarehouseFields(req.body),
+    ]);
     const product = await Product.create({
-      ...req.body,
+      ...pickProductFields(req.body, CREATE_PRODUCT_FIELDS),
       ...supplierFields,
+      ...warehouseFields,
     });
     await recordAudit({
       action: 'CREATE_PRODUCT',
@@ -228,7 +289,7 @@ async function updateProduct(req, res, next) {
     const supplierFields = await resolveSupplierFields(req.body);
     const product = await Product.findByIdAndUpdate(
       req.params.id,
-      { ...req.body, ...supplierFields },
+      { ...pickProductFields(req.body, UPDATE_PRODUCT_FIELDS), ...supplierFields },
       {
         new: true,
         runValidators: true,

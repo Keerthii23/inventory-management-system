@@ -55,6 +55,41 @@ test(
       const productsBody = await productsResponse.json();
       assert.equal(productsBody.data.length, 1);
 
+      const invalidWarehouseProduct = await fetch(`${baseUrl}/api/products`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          name: 'Invalid Warehouse Product',
+          sku: 'INT-INVALID-WH',
+          category: 'Integration',
+          price: 1,
+          quantity: 1,
+          warehouseId: 'not-a-valid-object-id',
+        }),
+      });
+      assert.equal(invalidWarehouseProduct.status, 400);
+
+      const createdProductResponse = await fetch(`${baseUrl}/api/products`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          name: 'Mass Assignment Test Product',
+          sku: 'INT-MASS-001',
+          category: 'Integration',
+          price: 2,
+          quantity: 4,
+          reservedQuantity: 4,
+          createdAt: '2000-01-01T00:00:00.000Z',
+        }),
+      });
+      assert.equal(createdProductResponse.status, 201);
+      const createdProductBody = await createdProductResponse.json();
+      assert.equal(createdProductBody.data.reservedQuantity, 0);
+      assert.notEqual(
+        new Date(createdProductBody.data.createdAt).getFullYear(),
+        2000
+      );
+
       const reservationResponse = await fetch(`${baseUrl}/api/reservations`, {
         method: 'POST',
         headers,
