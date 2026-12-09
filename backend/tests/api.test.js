@@ -14,6 +14,7 @@ const { buildGoodsReceiptPlan } = require('../src/utils/goodsReceiptUtils');
 const { validateWarehouseTransfer } = require('../src/utils/warehouseTransferValidation');
 const { getReservationTransitionError } = require('../src/utils/reservationTransitions');
 const { aggregateCustomerOrderItems, getCustomerOrderTransitionError } = require('../src/utils/customerOrderUtils');
+const { escapeCsvCell } = require('../src/utils/csvUtils');
 const Reservation = require('../src/models/Reservation');
 const StockTransfer = require('../src/models/StockTransfer');
 const GoodsReceipt = require('../src/models/GoodsReceipt');
@@ -22,6 +23,14 @@ const CustomerOrder = require('../src/models/CustomerOrder');
 const AuditLog = require('../src/models/AuditLog');
 const { getAllowedOrigins, isOriginAllowed, validateRuntimeConfig } = require('../src/utils/runtimeConfig');
 const { validateStockAdjustment, getAvailableQuantity } = require('../src/utils/stockValidation');
+
+test('CSV cells neutralize spreadsheet formulas and preserve CSV quoting', () => {
+  assert.equal(escapeCsvCell('=1+1'), "'=1+1");
+  assert.equal(escapeCsvCell('  @SUM(A1)'), "'  @SUM(A1)");
+  assert.equal(escapeCsvCell('+cmd|\'/C calc\'!A0'), "'+cmd|\'/C calc\'!A0");
+  assert.equal(escapeCsvCell('Widget, \"Pro\"'), '"Widget, ""Pro"""');
+  assert.equal(escapeCsvCell(12.5), '12.5');
+});
 
 test('customer order items aggregate duplicate product quantities safely', () => {
   const items = aggregateCustomerOrderItems([
