@@ -1,7 +1,8 @@
+import { apiFetch } from '../utils/apiFetch'
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 export async function getInventoryAnalytics() {
-  const response = await fetch(`${API_BASE_URL}/api/reports/analytics`)
+  const response = await apiFetch(`${API_BASE_URL}/api/reports/analytics`)
   const data = await response.json()
   if (!response.ok) {
     throw new Error(data.message || 'Failed to fetch inventory analytics')
@@ -16,7 +17,7 @@ export async function getStockMovementReport(filters = {}) {
   if (filters.type) params.set('type', filters.type)
   const query = params.toString() ? `?${params.toString()}` : ''
 
-  const response = await fetch(`${API_BASE_URL}/api/reports/stock-movement${query}`)
+  const response = await apiFetch(`${API_BASE_URL}/api/reports/stock-movement${query}`)
   const data = await response.json()
   if (!response.ok) {
     throw new Error(data.message || 'Failed to fetch stock movement report')
@@ -26,7 +27,7 @@ export async function getStockMovementReport(filters = {}) {
 
 export async function getInventoryValuationReport(category = '') {
   const query = category ? `?category=${encodeURIComponent(category)}` : ''
-  const response = await fetch(`${API_BASE_URL}/api/reports/valuation${query}`)
+  const response = await apiFetch(`${API_BASE_URL}/api/reports/valuation${query}`)
   const data = await response.json()
   if (!response.ok) {
     throw new Error(data.message || 'Failed to fetch valuation report')
@@ -35,7 +36,7 @@ export async function getInventoryValuationReport(category = '') {
 }
 
 export async function getSupplierPerformanceReport() {
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/api/reports/supplier-performance`
   )
   const data = await response.json()
@@ -47,7 +48,7 @@ export async function getSupplierPerformanceReport() {
 
 export async function downloadInventoryCsv(category = '') {
   const query = category ? `?category=${encodeURIComponent(category)}` : ''
-  const response = await fetch(`${API_BASE_URL}/api/reports/export/csv${query}`)
+  const response = await apiFetch(`${API_BASE_URL}/api/reports/export/csv${query}`)
   if (!response.ok) {
     throw new Error('Failed to export CSV report')
   }
