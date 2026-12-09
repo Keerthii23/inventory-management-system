@@ -43,7 +43,7 @@ const customerOrderSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['PENDING', 'FULFILLED', 'CANCELLED'],
+      enum: ['PENDING', 'FULFILLING', 'FULFILLED', 'CANCELLED'],
       default: 'PENDING',
     },
     notes: {
