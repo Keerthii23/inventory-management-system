@@ -11,6 +11,7 @@ const reportRoutes = require('./routes/reportRoutes');
 const stockRoutes = require('./routes/stockRoutes');
 const stockTransferRoutes = require('./routes/stockTransferRoutes');
 const supplierRoutes = require('./routes/supplierRoutes');
+const warehouseRoutes = require('./routes/warehouseRoutes');
 
 dotenv.config();
 
@@ -35,6 +36,7 @@ app.use('/api/reports', reportRoutes);
 app.use('/api/stock', stockRoutes);
 app.use('/api/stock-transfers', stockTransferRoutes);
 app.use('/api/suppliers', supplierRoutes);
+app.use('/api/warehouses', warehouseRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

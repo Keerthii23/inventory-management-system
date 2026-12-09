@@ -15,6 +15,7 @@ import StockTransfers from './pages/StockTransfers'
 import SupplierDetails from './pages/SupplierDetails'
 import Suppliers from './pages/Suppliers'
 import TransactionHistory from './pages/TransactionHistory'
+import Warehouses from './pages/Warehouses'
 
 function App() {
   return (
@@ -33,6 +34,7 @@ function App() {
           <Route path="/categories" element={<Categories />} />
           <Route path="/suppliers" element={<Suppliers />} />
           <Route path="/suppliers/:id" element={<SupplierDetails />} />
+          <Route path="/warehouses" element={<Warehouses />} />
           <Route path="/purchase-orders" element={<PurchaseOrders />} />
           <Route path="/goods-receiving" element={<GoodsReceiving />} />
           <Route path="/reports" element={<Reports />} />
