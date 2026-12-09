@@ -15,6 +15,7 @@ import Register from './pages/Register'
 import Reports from './pages/Reports'
 import Reservations from './pages/Reservations'
 import Returns from './pages/Returns'
+import Settings from './pages/Settings'
 import StockAdjustment from './pages/StockAdjustment'
 import StockIn from './pages/StockIn'
 import StockOut from './pages/StockOut'
@@ -52,6 +53,7 @@ function App() {
           <Route path="/reports" element={<Reports />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/audit-logs" element={<AuditLogs />} />
+          <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
