@@ -9,11 +9,25 @@ const { isValidEmail, isValidObjectId } = require('../utils/validators');
  */
 async function getSuppliers(req, res, next) {
   try {
-    const suppliers = await Supplier.find().sort({ name: 1 });
+    const [suppliers, counts] = await Promise.all([
+      Supplier.find().sort({ name: 1 }).lean(),
+      Product.aggregate([
+        { $match: { supplierId: { $ne: null } } },
+        { $group: { _id: '$supplierId', count: { $sum: 1 } } },
+      ]),
+    ]);
+    const countMap = {};
+    for (const c of counts) {
+      countMap[String(c._id)] = c.count;
+    }
+    const enriched = suppliers.map((s) => ({
+      ...s,
+      productCount: countMap[String(s._id)] || 0,
+    }));
     return res.status(200).json({
       success: true,
-      count: suppliers.length,
-      data: suppliers,
+      count: enriched.length,
+      data: enriched,
     });
   } catch (error) {
     return next(error);
@@ -192,13 +206,30 @@ async function deleteSupplier(req, res, next) {
       });
     }
 
-    const supplier = await Supplier.findByIdAndDelete(req.params.id);
+    const supplier = await Supplier.findById(req.params.id);
     if (!supplier) {
       return res.status(404).json({
         success: false,
         message: 'Supplier not found',
       });
     }
+
+    const [hasProducts, hasOrders] = await Promise.all([
+      Product.exists({
+        $or: [{ supplierId: supplier._id }, { supplier: supplier.name }],
+      }),
+      PurchaseOrder.exists({ supplier: supplier._id }),
+    ]);
+
+    if (hasProducts || hasOrders) {
+      return res.status(409).json({
+        success: false,
+        message:
+          'Cannot delete supplier associated with existing products or purchase orders',
+      });
+    }
+
+    await supplier.deleteOne();
 
     return res.status(200).json({
       success: true,
