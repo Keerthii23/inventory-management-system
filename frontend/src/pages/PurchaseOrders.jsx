@@ -188,15 +188,24 @@ function PurchaseOrders() {
 
   return (
     <section>
-      <div className="page-header">
-        <h1 className="page-title">Purchase Orders</h1>
-        <p className="page-subtitle">
-          Create purchase orders and receive incoming stock.
-        </p>
+      <div className="page-header-row">
+        <div>
+          <h1 className="page-title">Purchase Orders</h1>
+          <p className="page-subtitle">
+            Create purchase orders and receive incoming stock.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="btn btn-secondary no-print"
+          onClick={() => window.print()}
+        >
+          Print Orders
+        </button>
       </div>
 
       <div className="dashboard-grid">
-        <div className="card">
+        <div className="card no-print">
           <div className="card-header">
             <h2 className="card-title">Create Purchase Order</h2>
           </div>
