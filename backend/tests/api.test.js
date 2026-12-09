@@ -190,6 +190,46 @@ test('authUtils signs and verifies JWT-style tokens', () => {
   assert.equal(verifyToken('eyJhbGciOiJIUzI1NiJ9.bm90LWpzb24.signature'), null);
 });
 
+test('createRateLimiter bounds tracked client entries', () => {
+  const limiter = createRateLimiter({
+    windowMs: 60000,
+    max: 10,
+    maxTrackedIps: 2,
+  });
+  const makeResponse = () => {
+    let statusCode = 200;
+    let body;
+    const headers = {};
+    return {
+      status(code) {
+        statusCode = code;
+        return this;
+      },
+      setHeader(name, value) {
+        headers[name] = value;
+      },
+      json(value) {
+        body = value;
+        return this;
+      },
+      get statusCode() { return statusCode; },
+      get body() { return body; },
+      headers,
+    };
+  };
+  let nextCount = 0;
+  const next = () => { nextCount += 1; };
+
+  limiter({ ip: '10.0.0.1' }, makeResponse(), next);
+  limiter({ ip: '10.0.0.2' }, makeResponse(), next);
+  const blocked = makeResponse();
+  limiter({ ip: '10.0.0.3' }, blocked, next);
+
+  assert.equal(nextCount, 2);
+  assert.equal(blocked.statusCode, 503);
+  assert.equal(blocked.headers['Retry-After'], '60');
+});
+
 test('createRateLimiter blocks requests after max threshold', () => {
   const limiter = createRateLimiter({ windowMs: 60000, max: 2 });
   const req = { ip: '127.0.0.1' };
