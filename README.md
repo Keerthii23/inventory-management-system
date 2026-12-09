@@ -144,3 +144,8 @@ Liveness endpoint: `GET /api/health` (API process is running). Readiness endpoin
 ## Session Expiry
 
 The frontend validates stored sessions on startup. If an authenticated API request returns HTTP 401, the session is cleared and protected pages redirect the user to the login screen.
+
+
+## Release Process
+
+Before deploying, follow the [Release Checklist](docs/RELEASE_CHECKLIST.md). Pushing a version tag such as `v1.0.0` runs the full release validation workflow.
