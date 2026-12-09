@@ -1,3 +1,5 @@
+import { getAuthHeaders } from '../utils/authHeader'
+
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 export async function loginUser(payload) {
@@ -28,5 +30,25 @@ export async function getCurrentUser(token) {
   })
   const data = await response.json()
   if (!response.ok) throw new Error(data.message || 'Session expired')
+  return data
+}
+
+export async function getUsers() {
+  const response = await fetch(`${API_BASE_URL}/api/auth/users`, {
+    headers: getAuthHeaders(),
+  })
+  const data = await response.json()
+  if (!response.ok) throw new Error(data.message || 'Failed to fetch users')
+  return data
+}
+
+export async function updateUserRole(id, role) {
+  const response = await fetch(`${API_BASE_URL}/api/auth/users/${id}/role`, {
+    method: 'PATCH',
+    headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ role }),
+  })
+  const data = await response.json()
+  if (!response.ok) throw new Error(data.message || 'Failed to update role')
   return data
 }

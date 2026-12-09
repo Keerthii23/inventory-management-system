@@ -1,5 +1,6 @@
 const User = require('../models/User');
 const { hashPassword, verifyPassword, signToken } = require('../utils/authUtils');
+const { isValidObjectId } = require('../utils/validators');
 
 async function register(req, res, next) {
   try {
@@ -99,4 +100,53 @@ async function getMe(req, res) {
   });
 }
 
-module.exports = { register, login, getMe };
+async function getUsers(req, res, next) {
+  try {
+    const users = await User.find().select('-passwordHash').sort({ createdAt: -1 });
+    return res.status(200).json({
+      success: true,
+      count: users.length,
+      data: users,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function updateUserRole(req, res, next) {
+  try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid user ID' });
+    }
+    const { role } = req.body;
+    if (!['admin', 'staff'].includes(role)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Role must be admin or staff',
+      });
+    }
+    if (String(req.user._id) === String(req.params.id) && role !== 'admin') {
+      return res.status(400).json({
+        success: false,
+        message: 'You cannot demote your own admin account',
+      });
+    }
+    const user = await User.findByIdAndUpdate(
+      req.params.id,
+      { role },
+      { new: true }
+    ).select('-passwordHash');
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+    return res.status(200).json({
+      success: true,
+      message: 'User role updated',
+      data: user,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+module.exports = { register, login, getMe, getUsers, updateUserRole };

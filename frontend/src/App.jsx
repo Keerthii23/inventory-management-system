@@ -26,6 +26,7 @@ import StockTransfers from './pages/StockTransfers'
 import SupplierDetails from './pages/SupplierDetails'
 import Suppliers from './pages/Suppliers'
 import TransactionHistory from './pages/TransactionHistory'
+import Users from './pages/Users'
 import Warehouses from './pages/Warehouses'
 
 function App() {
@@ -58,6 +59,7 @@ function App() {
           <Route path="/reports" element={<Reports />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/audit-logs" element={<AuditLogs />} />
+          <Route path="/users" element={<Users />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />
         </Route>

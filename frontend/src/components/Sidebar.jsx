@@ -19,6 +19,7 @@ const NAV_ITEMS = [
   { to: '/reports', label: 'Reports' },
   { to: '/notifications', label: 'Notifications' },
   { to: '/audit-logs', label: 'Audit Logs' },
+  { to: '/users', label: 'Users' },
   { to: '/settings', label: 'Settings' },
 ]
 
