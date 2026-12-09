@@ -255,6 +255,7 @@ function Warehouses() {
                   <tr>
                     <th>Code</th>
                     <th>Name</th>
+                    <th>Products</th>
                     <th>Location</th>
                     <th>Actions</th>
                   </tr>
@@ -264,6 +265,7 @@ function Warehouses() {
                     <tr key={w._id}>
                       <td className="table-muted">{w.code}</td>
                       <td className="table-primary">{w.name}</td>
+                      <td>{w.productCount ?? 0}</td>
                       <td className="table-muted">{w.location || '—'}</td>
                       <td>
                         <div className="table-actions">
