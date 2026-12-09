@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Product = require('../models/Product');
+const PurchaseOrder = require('../models/PurchaseOrder');
 const Supplier = require('../models/Supplier');
 
 function isValidObjectId(id) {
@@ -44,15 +45,21 @@ async function getSupplierById(req, res, next) {
       });
     }
 
-    const products = await Product.find({
-      $or: [{ supplierId: supplier._id }, { supplier: supplier.name }],
-    }).sort({ name: 1 });
+    const [products, purchaseOrders] = await Promise.all([
+      Product.find({
+        $or: [{ supplierId: supplier._id }, { supplier: supplier.name }],
+      }).sort({ name: 1 }),
+      PurchaseOrder.find({ supplier: supplier._id })
+        .populate('items.product', 'name sku')
+        .sort({ createdAt: -1 }),
+    ]);
 
     return res.status(200).json({
       success: true,
       data: {
         ...supplier.toObject(),
         products,
+        purchaseOrders,
       },
     });
   } catch (error) {
