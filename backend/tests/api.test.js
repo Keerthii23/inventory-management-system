@@ -10,6 +10,47 @@ const {
   verifyToken,
 } = require('../src/utils/authUtils');
 const { createRateLimiter } = require('../src/middleware/securityMiddleware');
+const { buildGoodsReceiptPlan } = require('../src/utils/goodsReceiptUtils');
+
+test('goods receipt planning rejects products outside the purchase order', () => {
+  const orderItems = [{ product: '507f1f77bcf86cd799439011', quantity: 10, receivedQuantity: 0 }];
+  const result = buildGoodsReceiptPlan(orderItems, [
+    { product: '507f1f77bcf86cd799439012', receivedQuantity: 2 },
+  ]);
+  assert.match(result.error, /not part of this purchase order/);
+});
+
+test('goods receipt planning rejects quantities above the remaining order quantity', () => {
+  const orderItems = [{ product: '507f1f77bcf86cd799439011', quantity: 10, receivedQuantity: 4 }];
+  const result = buildGoodsReceiptPlan(orderItems, [
+    { product: '507f1f77bcf86cd799439011', receivedQuantity: 7 },
+  ]);
+  assert.match(result.error, /exceeds the remaining quantity/);
+});
+
+test('goods receipt planning allocates partial quantities and ignores unrequested products', () => {
+  const orderItems = [
+    { product: '507f1f77bcf86cd799439011', quantity: 10, receivedQuantity: 2 },
+    { product: '507f1f77bcf86cd799439012', quantity: 5, receivedQuantity: 0 },
+  ];
+  const result = buildGoodsReceiptPlan(orderItems, [
+    { product: '507f1f77bcf86cd799439011', receivedQuantity: 3 },
+  ]);
+  assert.equal(result.error, undefined);
+  assert.equal(result.plan.length, 1);
+  assert.equal(result.plan[0].quantity, 3);
+});
+
+test('goods receipt planning receives all remaining quantities when no item list is supplied', () => {
+  const orderItems = [
+    { product: '507f1f77bcf86cd799439011', quantity: 10, receivedQuantity: 2 },
+    { product: '507f1f77bcf86cd799439012', quantity: 5, receivedQuantity: 5 },
+  ];
+  const result = buildGoodsReceiptPlan(orderItems, undefined);
+  assert.equal(result.error, undefined);
+  assert.equal(result.plan.length, 1);
+  assert.equal(result.plan[0].quantity, 8);
+});
 
 test('authUtils hashes and verifies passwords correctly', () => {
   const hash = hashPassword('Secret123!');

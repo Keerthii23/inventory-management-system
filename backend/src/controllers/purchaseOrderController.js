@@ -4,6 +4,7 @@ const Product = require('../models/Product');
 const PurchaseOrder = require('../models/PurchaseOrder');
 const StockTransaction = require('../models/StockTransaction');
 const Supplier = require('../models/Supplier');
+const { buildGoodsReceiptPlan } = require('../utils/goodsReceiptUtils');
 
 function isValidObjectId(id) {
   return mongoose.Types.ObjectId.isValid(id);
@@ -335,41 +336,46 @@ async function createGoodsReceipt(req, res, next) {
     }
 
     const { receivedBy, notes, items: requestedItems } = req.body;
-    const receivedMap = new Map();
-    if (Array.isArray(requestedItems)) {
-      for (const reqItem of requestedItems) {
-        if (reqItem.product && Number(reqItem.receivedQuantity) > 0) {
-          receivedMap.set(String(reqItem.product), Number(reqItem.receivedQuantity));
-        }
-      }
+    const planResult = buildGoodsReceiptPlan(order.items, requestedItems);
+    if (planResult.error) {
+      return res.status(400).json({
+        success: false,
+        message: planResult.error,
+      });
+    }
+
+    const productIds = [...new Set(planResult.plan.map((line) => line.productId))];
+    const existingProducts = await Product.find({ _id: { $in: productIds } }).select('_id');
+    const existingProductIds = new Set(existingProducts.map((product) => String(product._id)));
+    const missingProduct = productIds.find((productId) => !existingProductIds.has(productId));
+    if (missingProduct) {
+      return res.status(409).json({
+        success: false,
+        message: `Product ${missingProduct} no longer exists; no goods were received`,
+      });
     }
 
     const receivedItems = [];
 
-    for (const item of order.items) {
-      const remaining = Math.max(0, item.quantity - (item.receivedQuantity || 0));
-      if (remaining === 0) continue;
-
-      const requestedQty = receivedMap.size > 0
-        ? receivedMap.get(String(item.product)) || 0
-        : remaining;
-      const qtyToReceive = Math.min(remaining, Math.max(0, requestedQty));
-      if (qtyToReceive <= 0) continue;
-
+    for (const line of planResult.plan) {
       const product = await Product.findByIdAndUpdate(
-        item.product,
-        { $inc: { quantity: qtyToReceive } },
+        line.productId,
+        { $inc: { quantity: line.quantity } },
         { new: true }
       );
-      if (!product) continue;
+      if (!product) {
+        const error = new Error('A purchase-order product was removed during goods receipt');
+        error.statusCode = 409;
+        throw error;
+      }
 
-      const previousQuantity = product.quantity - qtyToReceive;
-      item.receivedQuantity = (item.receivedQuantity || 0) + qtyToReceive;
+      const previousQuantity = product.quantity - line.quantity;
+      line.item.receivedQuantity = (line.item.receivedQuantity || 0) + line.quantity;
 
       await StockTransaction.create({
         product: product._id,
         type: 'IN',
-        quantity: qtyToReceive,
+        quantity: line.quantity,
         previousQuantity,
         newQuantity: product.quantity,
         reference: order.orderNumber,
@@ -380,14 +386,7 @@ async function createGoodsReceipt(req, res, next) {
 
       receivedItems.push({
         product: product._id,
-        receivedQuantity: qtyToReceive,
-      });
-    }
-
-    if (receivedItems.length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'No valid quantities specified to receive',
+        receivedQuantity: line.quantity,
       });
     }
 
@@ -412,6 +411,9 @@ async function createGoodsReceipt(req, res, next) {
       data: receipt,
     });
   } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({ success: false, message: error.message });
+    }
     return next(error);
   }
 }
