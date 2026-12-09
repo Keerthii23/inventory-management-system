@@ -229,6 +229,7 @@ function Categories() {
                 <thead>
                   <tr>
                     <th>Name</th>
+                    <th>Products</th>
                     <th>Description</th>
                     <th>Actions</th>
                   </tr>
@@ -237,6 +238,7 @@ function Categories() {
                   {categories.map((category) => (
                     <tr key={category._id}>
                       <td className="table-primary">{category.name}</td>
+                      <td>{category.productCount ?? 0}</td>
                       <td className="table-muted">
                         {category.description || '—'}
                       </td>

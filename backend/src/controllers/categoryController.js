@@ -8,11 +8,22 @@ const { escapeRegex, isValidObjectId } = require('../utils/validators');
  */
 async function getCategories(req, res, next) {
   try {
-    const categories = await Category.find().sort({ name: 1 });
+    const [categories, counts] = await Promise.all([
+      Category.find().sort({ name: 1 }).lean(),
+      Product.aggregate([{ $group: { _id: '$category', count: { $sum: 1 } } }]),
+    ]);
+    const countMap = {};
+    for (const c of counts) {
+      if (c._id) countMap[c._id] = c.count;
+    }
+    const enriched = categories.map((cat) => ({
+      ...cat,
+      productCount: countMap[cat.name] || 0,
+    }));
     return res.status(200).json({
       success: true,
-      count: categories.length,
-      data: categories,
+      count: enriched.length,
+      data: enriched,
     });
   } catch (error) {
     return next(error);
@@ -126,26 +137,29 @@ async function updateCategory(req, res, next) {
       });
     }
 
-    const category = await Category.findByIdAndUpdate(
-      req.params.id,
-      {
-        name,
-        description: req.body.description ? String(req.body.description).trim() : '',
-      },
-      { new: true, runValidators: true }
-    );
-
-    if (!category) {
+    const existingCategory = await Category.findById(req.params.id);
+    if (!existingCategory) {
       return res.status(404).json({
         success: false,
         message: 'Category not found',
       });
     }
 
+    const oldName = existingCategory.name;
+    existingCategory.name = name;
+    existingCategory.description = req.body.description
+      ? String(req.body.description).trim()
+      : '';
+    await existingCategory.save();
+
+    if (oldName !== name) {
+      await Product.updateMany({ category: oldName }, { category: name });
+    }
+
     return res.status(200).json({
       success: true,
       message: 'Category updated successfully',
-      data: category,
+      data: existingCategory,
     });
   } catch (error) {
     if (error.code === 11000) {
