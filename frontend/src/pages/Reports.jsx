@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import {
   getInventoryAnalytics,
+  getInventoryValuationReport,
   getStockMovementReport,
 } from '../services/reportService'
 
 function Reports() {
   const [analytics, setAnalytics] = useState(null)
   const [movement, setMovement] = useState(null)
+  const [valuation, setValuation] = useState(null)
   const [movementFilters, setMovementFilters] = useState({
     startDate: '',
     endDate: '',
@@ -17,11 +19,16 @@ function Reports() {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([getInventoryAnalytics(), getStockMovementReport()])
-      .then(([analyticsRes, movementRes]) => {
+    Promise.all([
+      getInventoryAnalytics(),
+      getStockMovementReport(),
+      getInventoryValuationReport(),
+    ])
+      .then(([analyticsRes, movementRes, valuationRes]) => {
         if (cancelled) return
         setAnalytics(analyticsRes.data)
         setMovement(movementRes.data)
+        setValuation(valuationRes.data)
       })
       .catch((err) => {
         if (!cancelled) setError(err.message || 'Unable to load reports')
@@ -244,6 +251,52 @@ function Reports() {
                         <td>{tx.quantity}</td>
                         <td className="table-muted">
                           {tx.previousQuantity} → {tx.newQuantity}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          <div className="card" style={{ marginTop: '24px' }}>
+            <div className="card-header">
+              <h2 className="card-title">Inventory Valuation Report</h2>
+              <span className="card-meta">
+                Total Valuation: $
+                {Number(valuation?.totalValuation || 0).toFixed(2)} • Avg Unit:
+                ${Number(valuation?.averageUnitValue || 0).toFixed(2)}
+              </span>
+            </div>
+
+            {!valuation?.items?.length ? (
+              <p className="card-meta">No valuation data available.</p>
+            ) : (
+              <div className="table-responsive">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>SKU</th>
+                      <th>Category</th>
+                      <th>Quantity</th>
+                      <th>Unit Price</th>
+                      <th>Total Value</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {valuation.items.map((item) => (
+                      <tr key={item._id}>
+                        <td className="table-primary">{item.name}</td>
+                        <td className="table-muted">{item.sku}</td>
+                        <td>{item.category}</td>
+                        <td>
+                          {item.quantity} {item.unit}
+                        </td>
+                        <td>${Number(item.unitPrice).toFixed(2)}</td>
+                        <td className="table-primary">
+                          ${Number(item.totalValue).toFixed(2)}
                         </td>
                       </tr>
                     ))}

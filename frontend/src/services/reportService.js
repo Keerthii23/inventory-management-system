@@ -23,3 +23,13 @@ export async function getStockMovementReport(filters = {}) {
   }
   return data
 }
+
+export async function getInventoryValuationReport(category = '') {
+  const query = category ? `?category=${encodeURIComponent(category)}` : ''
+  const response = await fetch(`${API_BASE_URL}/api/reports/valuation${query}`)
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to fetch valuation report')
+  }
+  return data
+}
