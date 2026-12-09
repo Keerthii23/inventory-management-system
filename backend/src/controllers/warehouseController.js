@@ -1,5 +1,6 @@
 const Product = require('../models/Product');
 const Warehouse = require('../models/Warehouse');
+const { recordAudit } = require('../utils/auditHelper');
 const { isValidObjectId } = require('../utils/validators');
 
 async function getWarehouses(req, res, next) {
@@ -47,6 +48,7 @@ async function createWarehouse(req, res, next) {
       manager: req.body.manager ? String(req.body.manager).trim() : '',
       capacity: req.body.capacity ? Number(req.body.capacity) : 0,
     });
+    await recordAudit({ action: 'CREATE_WAREHOUSE', entityType: 'Warehouse', entityId: warehouse._id, details: `Created warehouse ${warehouse.name} (${warehouse.code})`, req });
 
     return res.status(201).json({
       success: true,
@@ -100,6 +102,7 @@ async function updateWarehouse(req, res, next) {
         message: 'Warehouse not found',
       });
     }
+    await recordAudit({ action: 'UPDATE_WAREHOUSE', entityType: 'Warehouse', entityId: warehouse._id, details: `Updated warehouse ${warehouse.name} (${warehouse.code})`, req });
 
     return res.status(200).json({
       success: true,
@@ -143,6 +146,7 @@ async function deleteWarehouse(req, res, next) {
     }
 
     await warehouse.deleteOne();
+    await recordAudit({ action: 'DELETE_WAREHOUSE', entityType: 'Warehouse', entityId: warehouse._id, details: `Deleted warehouse ${warehouse.name} (${warehouse.code})`, req });
 
     return res.status(200).json({
       success: true,
