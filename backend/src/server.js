@@ -10,6 +10,7 @@ const {
 const auditRoutes = require('./routes/auditRoutes');
 const authRoutes = require('./routes/authRoutes');
 const categoryRoutes = require('./routes/categoryRoutes');
+const customerOrderRoutes = require('./routes/customerOrderRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const productRoutes = require('./routes/productRoutes');
@@ -42,6 +43,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api/audit-logs', auditRoutes);
 app.use('/api/auth', createRateLimiter({ windowMs: 60 * 1000, max: 30 }), authRoutes);
 app.use('/api/categories', categoryRoutes);
+app.use('/api/customer-orders', customerOrderRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/products', productRoutes);

@@ -14,6 +14,7 @@ const NAV_ITEMS = [
   { to: '/suppliers', label: 'Suppliers' },
   { to: '/warehouses', label: 'Warehouses' },
   { to: '/purchase-orders', label: 'Purchase Orders' },
+  { to: '/customer-orders', label: 'Customer Orders' },
   { to: '/goods-receiving', label: 'Goods Receiving' },
   { to: '/reports', label: 'Reports' },
   { to: '/notifications', label: 'Notifications' },
