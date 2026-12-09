@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { getCategories } from '../services/categoryService'
 import { deleteProduct, getProducts } from '../services/productService'
+import { getSuppliers } from '../services/supplierService'
 
 function getStockStatus(quantity, reorderLevel) {
   if (quantity <= 0) {
@@ -12,12 +14,81 @@ function getStockStatus(quantity, reorderLevel) {
   return { label: 'In Stock', className: 'status-success' }
 }
 
+const INITIAL_FILTERS = {
+  search: '',
+  category: '',
+  supplierId: '',
+  stockStatus: '',
+}
+
 function Products() {
   const [products, setProducts] = useState([])
+  const [categories, setCategories] = useState([])
+  const [suppliers, setSuppliers] = useState([])
+  const [filters, setFilters] = useState(INITIAL_FILTERS)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
   const [actionError, setActionError] = useState('')
   const [deletingId, setDeletingId] = useState(null)
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([
+      getCategories().catch(() => ({ data: [] })),
+      getSuppliers().catch(() => ({ data: [] })),
+    ]).then(([catRes, supRes]) => {
+      if (cancelled) return
+      setCategories(catRes.data || [])
+      setSuppliers(supRes.data || [])
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    getProducts(filters)
+      .then((result) => {
+        if (!cancelled) {
+          setProducts(result.data || [])
+          setError('')
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message || 'Unable to load products')
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [filters])
+
+  function handleFilterChange(event) {
+    const { name, value } = event.target
+    setIsLoading(true)
+    setFilters((prev) => ({ ...prev, [name]: value }))
+  }
+
+  function clearFilters() {
+    setIsLoading(true)
+    setFilters(INITIAL_FILTERS)
+  }
+
+  async function loadProducts() {
+    setIsLoading(true)
+    setError('')
+    try {
+      const result = await getProducts(filters)
+      setProducts(result.data || [])
+    } catch (err) {
+      setError(err.message || 'Unable to load products')
+    } finally {
+      setIsLoading(false)
+    }
+  }
 
   async function handleDelete(product) {
     const confirmed = window.confirm(
@@ -37,36 +108,6 @@ function Products() {
     }
   }
 
-  async function loadProducts() {
-    setIsLoading(true)
-    setError('')
-    try {
-      const result = await getProducts()
-      setProducts(result.data || [])
-    } catch (err) {
-      setError(err.message || 'Unable to load products')
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    let cancelled = false
-    getProducts()
-      .then((result) => {
-        if (!cancelled) setProducts(result.data || [])
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err.message || 'Unable to load products')
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
   return (
     <section>
       <div className="page-header-row">
@@ -77,6 +118,92 @@ function Products() {
         <Link to="/products/add" className="btn btn-primary">
           + Add Product
         </Link>
+      </div>
+
+      <div className="card" style={{ marginBottom: '16px' }}>
+        <div className="form-grid">
+          <div className="form-group">
+            <label htmlFor="search" className="form-label">
+              Search
+            </label>
+            <input
+              id="search"
+              name="search"
+              type="text"
+              className="input"
+              placeholder="Search by name, SKU, or description..."
+              value={filters.search}
+              onChange={handleFilterChange}
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="category" className="form-label">
+              Category
+            </label>
+            <select
+              id="category"
+              name="category"
+              className="select"
+              value={filters.category}
+              onChange={handleFilterChange}
+            >
+              <option value="">All Categories</option>
+              {categories.map((cat) => (
+                <option key={cat._id} value={cat.name}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="supplierId" className="form-label">
+              Supplier
+            </label>
+            <select
+              id="supplierId"
+              name="supplierId"
+              className="select"
+              value={filters.supplierId}
+              onChange={handleFilterChange}
+            >
+              <option value="">All Suppliers</option>
+              {suppliers.map((sup) => (
+                <option key={sup._id} value={sup._id}>
+                  {sup.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="stockStatus" className="form-label">
+              Stock Status
+            </label>
+            <select
+              id="stockStatus"
+              name="stockStatus"
+              className="select"
+              value={filters.stockStatus}
+              onChange={handleFilterChange}
+            >
+              <option value="">All Statuses</option>
+              <option value="in_stock">In Stock</option>
+              <option value="low_stock">Low Stock</option>
+              <option value="out_of_stock">Out of Stock</option>
+            </select>
+          </div>
+        </div>
+        <div style={{ marginTop: '12px', display: 'flex', justifyContent: 'flex-end' }}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={clearFilters}
+          >
+            Clear Filters
+          </button>
+        </div>
       </div>
 
       {isLoading && (
@@ -100,12 +227,7 @@ function Products() {
 
       {!isLoading && !error && products.length === 0 && (
         <div className="placeholder-card">
-          <p>No products found. Add your first product to get started.</p>
-          <div style={{ marginTop: '16px' }}>
-            <Link to="/products/add" className="btn btn-primary">
-              + Add Product
-            </Link>
-          </div>
+          <p>No products match the current filters.</p>
         </div>
       )}
 

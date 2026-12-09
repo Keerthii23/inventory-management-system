@@ -1,7 +1,14 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
-export async function getProducts() {
-  const response = await fetch(`${API_BASE_URL}/api/products`)
+export async function getProducts(filters = {}) {
+  const params = new URLSearchParams()
+  if (filters.search) params.set('search', filters.search)
+  if (filters.category) params.set('category', filters.category)
+  if (filters.supplierId) params.set('supplierId', filters.supplierId)
+  if (filters.stockStatus) params.set('stockStatus', filters.stockStatus)
+  const query = params.toString() ? `?${params.toString()}` : ''
+
+  const response = await fetch(`${API_BASE_URL}/api/products${query}`)
   const data = await response.json()
 
   if (!response.ok) {
