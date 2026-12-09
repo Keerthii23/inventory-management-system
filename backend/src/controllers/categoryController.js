@@ -1,5 +1,6 @@
 const Category = require('../models/Category');
 const Product = require('../models/Product');
+const { recordAudit } = require('../utils/auditHelper');
 const { escapeRegex, isValidObjectId } = require('../utils/validators');
 
 /**
@@ -88,6 +89,7 @@ async function createCategory(req, res, next) {
       name,
       description: req.body.description ? String(req.body.description).trim() : '',
     });
+    await recordAudit({ action: 'CREATE_CATEGORY', entityType: 'Category', entityId: category._id, details: `Created category ${category.name}`, req });
 
     return res.status(201).json({
       success: true,
@@ -155,6 +157,7 @@ async function updateCategory(req, res, next) {
     if (oldName !== name) {
       await Product.updateMany({ category: oldName }, { category: name });
     }
+    await recordAudit({ action: 'UPDATE_CATEGORY', entityType: 'Category', entityId: existingCategory._id, details: `Updated category ${oldName} to ${name}`, req });
 
     return res.status(200).json({
       success: true,
@@ -202,6 +205,7 @@ async function deleteCategory(req, res, next) {
     }
 
     await category.deleteOne();
+    await recordAudit({ action: 'DELETE_CATEGORY', entityType: 'Category', entityId: category._id, details: `Deleted category ${category.name}`, req });
 
     return res.status(200).json({
       success: true,
