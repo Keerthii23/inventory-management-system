@@ -31,4 +31,7 @@ const returnRecordSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+returnRecordSchema.index({ createdAt: -1 });
+returnRecordSchema.index({ product: 1, createdAt: -1 });
+
 module.exports = mongoose.model('ReturnRecord', returnRecordSchema);
