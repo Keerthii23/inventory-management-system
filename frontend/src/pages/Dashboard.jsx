@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { QUICK_LINKS } from '../data/dashboardData'
 import { getDashboardSummary } from '../services/dashboardService'
 import { getLowStockProducts } from '../services/productService'
+import { formatCurrency } from '../utils/formatCurrency'
 
 const TONES = ['primary', 'info', 'success', 'warning']
 
@@ -81,10 +82,7 @@ function Dashboard() {
           </p>
         </div>
         <span className="dashboard-overview-badge">
-          Value: $
-          {summary
-            ? Number(summary.totalInventoryValue || 0).toFixed(2)
-            : '0.00'}
+          Value: {formatCurrency(summary?.totalInventoryValue || 0)}
         </span>
       </div>
 
