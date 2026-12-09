@@ -12,7 +12,17 @@ const {
 const { createRateLimiter } = require('../src/middleware/securityMiddleware');
 const { buildGoodsReceiptPlan } = require('../src/utils/goodsReceiptUtils');
 const { validateWarehouseTransfer } = require('../src/utils/warehouseTransferValidation');
+const { getReservationTransitionError } = require('../src/utils/reservationTransitions');
 const { validateStockAdjustment, getAvailableQuantity } = require('../src/utils/stockValidation');
+
+test('reservation transitions distinguish missing and already-processed reservations', () => {
+  assert.equal(getReservationTransitionError(null, 'released').statusCode, 404);
+  assert.equal(
+    getReservationTransitionError({ status: 'FULFILLED' }, 'released').statusCode,
+    409
+  );
+  assert.equal(getReservationTransitionError({ status: 'ACTIVE' }, 'released'), null);
+});
 
 test('warehouse transfers require the assigned source warehouse', () => {
   const result = validateWarehouseTransfer({
