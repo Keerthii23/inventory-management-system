@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
+  downloadInventoryCsv,
   getInventoryAnalytics,
   getInventoryValuationReport,
   getStockMovementReport,
@@ -17,6 +18,7 @@ function Reports() {
     type: '',
   })
   const [isLoading, setIsLoading] = useState(true)
+  const [isExporting, setIsExporting] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -57,13 +59,43 @@ function Reports() {
     }
   }
 
+  async function handleExportCsv() {
+    if (isExporting) return
+    setIsExporting(true)
+    setError('')
+    try {
+      const csv = await downloadInventoryCsv()
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'inventory-report.csv'
+      link.click()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      setError(err.message || 'Failed to export CSV')
+    } finally {
+      setIsExporting(false)
+    }
+  }
+
   return (
     <section>
-      <div className="page-header">
-        <h1 className="page-title">Inventory Analytics & Reports</h1>
-        <p className="page-subtitle">
-          Stock health, category breakdown, and inventory value insights.
-        </p>
+      <div className="page-header-row">
+        <div>
+          <h1 className="page-title">Inventory Analytics & Reports</h1>
+          <p className="page-subtitle">
+            Stock health, category breakdown, and inventory value insights.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={handleExportCsv}
+          disabled={isExporting}
+        >
+          {isExporting ? 'Exporting...' : 'Export CSV'}
+        </button>
       </div>
 
       {isLoading && (
