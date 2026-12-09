@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { getCategories } from '../services/categoryService'
 import { deleteProduct, getProducts } from '../services/productService'
 import { getSuppliers } from '../services/supplierService'
+import { getWarehouses } from '../services/warehouseService'
 
 function getStockStatus(quantity, reorderLevel) {
   if (quantity <= 0) {
@@ -18,6 +19,7 @@ const INITIAL_FILTERS = {
   search: '',
   category: '',
   supplierId: '',
+  warehouseId: '',
   stockStatus: '',
   minPrice: '',
   maxPrice: '',
@@ -29,6 +31,7 @@ function Products() {
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
   const [suppliers, setSuppliers] = useState([])
+  const [warehouses, setWarehouses] = useState([])
   const [filters, setFilters] = useState(INITIAL_FILTERS)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
@@ -40,10 +43,12 @@ function Products() {
     Promise.all([
       getCategories().catch(() => ({ data: [] })),
       getSuppliers().catch(() => ({ data: [] })),
-    ]).then(([catRes, supRes]) => {
+      getWarehouses().catch(() => ({ data: [] })),
+    ]).then(([catRes, supRes, whRes]) => {
       if (cancelled) return
       setCategories(catRes.data || [])
       setSuppliers(supRes.data || [])
+      setWarehouses(whRes.data || [])
     })
     return () => {
       cancelled = true
@@ -176,6 +181,26 @@ function Products() {
               {suppliers.map((sup) => (
                 <option key={sup._id} value={sup._id}>
                   {sup.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="warehouseId" className="form-label">
+              Warehouse
+            </label>
+            <select
+              id="warehouseId"
+              name="warehouseId"
+              className="select"
+              value={filters.warehouseId}
+              onChange={handleFilterChange}
+            >
+              <option value="">All Warehouses</option>
+              {warehouses.map((wh) => (
+                <option key={wh._id} value={wh._id}>
+                  {wh.name}
                 </option>
               ))}
             </select>

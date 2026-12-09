@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { addProduct } from '../services/productService'
 import { getSuppliers } from '../services/supplierService'
+import { getWarehouses } from '../services/warehouseService'
 
 const INITIAL_FORM_STATE = {
   name: '',
@@ -9,6 +10,7 @@ const INITIAL_FORM_STATE = {
   description: '',
   category: '',
   supplierId: '',
+  warehouseId: '',
   price: '',
   quantity: '',
   reorderLevel: '10',
@@ -24,6 +26,7 @@ function AddProduct() {
   const navigate = useNavigate()
   const [formData, setFormData] = useState(INITIAL_FORM_STATE)
   const [suppliers, setSuppliers] = useState([])
+  const [warehouses, setWarehouses] = useState([])
   const [errors, setErrors] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [apiError, setApiError] = useState('')
@@ -31,11 +34,14 @@ function AddProduct() {
 
   useEffect(() => {
     let cancelled = false
-    getSuppliers()
-      .then((result) => {
-        if (!cancelled) setSuppliers(result.data || [])
-      })
-      .catch(() => {})
+    Promise.all([
+      getSuppliers().catch(() => ({ data: [] })),
+      getWarehouses().catch(() => ({ data: [] })),
+    ]).then(([supRes, whRes]) => {
+      if (cancelled) return
+      setSuppliers(supRes.data || [])
+      setWarehouses(whRes.data || [])
+    })
     return () => {
       cancelled = true
     }
@@ -104,6 +110,7 @@ function AddProduct() {
         description: formData.description.trim(),
         category: formData.category.trim(),
         supplierId: formData.supplierId || null,
+        warehouseId: formData.warehouseId || null,
         price: Number(formData.price),
         quantity: Number(formData.quantity),
         reorderLevel:
@@ -225,6 +232,26 @@ function AddProduct() {
                 {suppliers.map((sup) => (
                   <option key={sup._id} value={sup._id}>
                     {sup.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="warehouseId" className="form-label">
+                Warehouse
+              </label>
+              <select
+                id="warehouseId"
+                name="warehouseId"
+                className="select"
+                value={formData.warehouseId}
+                onChange={handleChange}
+              >
+                <option value="">Select a warehouse (optional)</option>
+                {warehouses.map((wh) => (
+                  <option key={wh._id} value={wh._id}>
+                    {wh.name} ({wh.code})
                   </option>
                 ))}
               </select>

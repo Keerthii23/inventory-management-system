@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const Product = require('../models/Product');
 const Warehouse = require('../models/Warehouse');
 
 function isValidObjectId(id) {
@@ -133,8 +134,36 @@ async function deleteWarehouse(req, res, next) {
   }
 }
 
+async function getWarehouseInventory(req, res, next) {
+  try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid warehouse ID',
+      });
+    }
+    const warehouse = await Warehouse.findById(req.params.id);
+    if (!warehouse) {
+      return res.status(404).json({
+        success: false,
+        message: 'Warehouse not found',
+      });
+    }
+    const products = await Product.find({ warehouseId: warehouse._id }).sort({
+      name: 1,
+    });
+    return res.status(200).json({
+      success: true,
+      data: { warehouse, products },
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
 module.exports = {
   getWarehouses,
+  getWarehouseInventory,
   createWarehouse,
   updateWarehouse,
   deleteWarehouse,

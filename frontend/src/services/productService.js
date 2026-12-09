@@ -5,6 +5,7 @@ export async function getProducts(filters = {}) {
   if (filters.search) params.set('search', filters.search)
   if (filters.category) params.set('category', filters.category)
   if (filters.supplierId) params.set('supplierId', filters.supplierId)
+  if (filters.warehouseId) params.set('warehouseId', filters.warehouseId)
   if (filters.stockStatus) params.set('stockStatus', filters.stockStatus)
   if (filters.minPrice !== undefined && filters.minPrice !== '') {
     params.set('minPrice', filters.minPrice)
