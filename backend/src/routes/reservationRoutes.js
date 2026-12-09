@@ -6,7 +6,10 @@ const {
   fulfillReservation,
 } = require('../controllers/reservationController');
 
+const { protect } = require('../middleware/authMiddleware');
+
 const router = express.Router();
+router.use(protect);
 
 router.route('/').get(getReservations).post(createReservation);
 router.post('/:id/release', releaseReservation);
