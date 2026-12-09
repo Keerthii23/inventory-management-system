@@ -289,6 +289,11 @@ test('Express app health, 404, validation, and auth protection', async () => {
     const healthBody = await healthRes.json();
     assert.equal(healthBody.status, 'ok');
 
+    const readinessRes = await fetch(`${baseUrl}/api/ready`);
+    assert.equal(readinessRes.status, 503);
+    const readinessBody = await readinessRes.json();
+    assert.equal(readinessBody.status, 'not_ready');
+
     const malformedJsonRes = await fetch(`${baseUrl}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
