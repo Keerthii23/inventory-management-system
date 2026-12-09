@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { to: '/categories', label: 'Categories' },
   { to: '/suppliers', label: 'Suppliers' },
   { to: '/purchase-orders', label: 'Purchase Orders' },
+  { to: '/goods-receiving', label: 'Goods Receiving' },
   { to: '/reports', label: 'Reports' },
 ]
 
