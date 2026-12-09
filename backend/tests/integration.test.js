@@ -298,11 +298,11 @@ test(
         { method: 'POST', headers }
       );
       assert.equal(successfulFulfillment.status, 200);
-      const duplicateFulfillment = await fetch(
+      const duplicateCustomerOrderFulfillment = await fetch(
         `${baseUrl}/api/customer-orders/${customerOrderId}/fulfill`,
         { method: 'POST', headers }
       );
-      assert.equal(duplicateFulfillment.status, 409);
+      assert.equal(duplicateCustomerOrderFulfillment.status, 409);
 
       const finalOrderProductA = await Product.findById(orderProductA._id);
       const finalOrderProductB = await Product.findById(orderProductB._id);
