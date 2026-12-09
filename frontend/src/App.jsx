@@ -1,12 +1,15 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import MainLayout from './components/MainLayout'
+import { AuthProvider } from './context/AuthContext'
 import AddProduct from './pages/AddProduct'
 import Categories from './pages/Categories'
 import Dashboard from './pages/Dashboard'
 import EditProduct from './pages/EditProduct'
 import GoodsReceiving from './pages/GoodsReceiving'
+import Login from './pages/Login'
 import Products from './pages/Products'
 import PurchaseOrders from './pages/PurchaseOrders'
+import Register from './pages/Register'
 import Reports from './pages/Reports'
 import Reservations from './pages/Reservations'
 import Returns from './pages/Returns'
@@ -21,9 +24,12 @@ import Warehouses from './pages/Warehouses'
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<MainLayout />}>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route element={<MainLayout />}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/products" element={<Products />} />
           <Route path="/products/add" element={<AddProduct />} />
@@ -46,6 +52,7 @@ function App() {
         </Route>
       </Routes>
     </BrowserRouter>
+    </AuthProvider>
   )
 }
 
