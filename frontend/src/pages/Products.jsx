@@ -19,6 +19,10 @@ const INITIAL_FILTERS = {
   category: '',
   supplierId: '',
   stockStatus: '',
+  minPrice: '',
+  maxPrice: '',
+  sortBy: 'createdAt',
+  sortOrder: 'desc',
 }
 
 function Products() {
@@ -192,6 +196,75 @@ function Products() {
               <option value="in_stock">In Stock</option>
               <option value="low_stock">Low Stock</option>
               <option value="out_of_stock">Out of Stock</option>
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="minPrice" className="form-label">
+              Min Price
+            </label>
+            <input
+              id="minPrice"
+              name="minPrice"
+              type="number"
+              min="0"
+              step="0.01"
+              className="input"
+              placeholder="0.00"
+              value={filters.minPrice}
+              onChange={handleFilterChange}
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="maxPrice" className="form-label">
+              Max Price
+            </label>
+            <input
+              id="maxPrice"
+              name="maxPrice"
+              type="number"
+              min="0"
+              step="0.01"
+              className="input"
+              placeholder="Any"
+              value={filters.maxPrice}
+              onChange={handleFilterChange}
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="sortBy" className="form-label">
+              Sort By
+            </label>
+            <select
+              id="sortBy"
+              name="sortBy"
+              className="select"
+              value={filters.sortBy}
+              onChange={handleFilterChange}
+            >
+              <option value="createdAt">Date Added</option>
+              <option value="name">Name</option>
+              <option value="sku">SKU</option>
+              <option value="price">Price</option>
+              <option value="quantity">Quantity</option>
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="sortOrder" className="form-label">
+              Sort Order
+            </label>
+            <select
+              id="sortOrder"
+              name="sortOrder"
+              className="select"
+              value={filters.sortOrder}
+              onChange={handleFilterChange}
+            >
+              <option value="desc">Descending</option>
+              <option value="asc">Ascending</option>
             </select>
           </div>
         </div>

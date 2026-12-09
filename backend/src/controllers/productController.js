@@ -36,7 +36,16 @@ async function resolveSupplierFields(body) {
  */
 async function getProducts(req, res, next) {
   try {
-    const { search, category, supplierId, stockStatus } = req.query;
+    const {
+      search,
+      category,
+      supplierId,
+      stockStatus,
+      minPrice,
+      maxPrice,
+      sortBy,
+      sortOrder,
+    } = req.query;
     const filter = {};
 
     if (search && String(search).trim()) {
@@ -57,6 +66,14 @@ async function getProducts(req, res, next) {
       filter.supplierId = supplierId;
     }
 
+    if (minPrice !== undefined && minPrice !== '' && !Number.isNaN(Number(minPrice))) {
+      filter.price = { ...filter.price, $gte: Number(minPrice) };
+    }
+
+    if (maxPrice !== undefined && maxPrice !== '' && !Number.isNaN(Number(maxPrice))) {
+      filter.price = { ...filter.price, $lte: Number(maxPrice) };
+    }
+
     if (stockStatus === 'out_of_stock') {
       filter.quantity = { $lte: 0 };
     } else if (stockStatus === 'low_stock') {
@@ -70,7 +87,11 @@ async function getProducts(req, res, next) {
       filter.$expr = { $gt: ['$quantity', '$reorderLevel'] };
     }
 
-    const products = await Product.find(filter).sort({ createdAt: -1 });
+    const allowedSortFields = ['name', 'sku', 'price', 'quantity', 'createdAt'];
+    const sortField = allowedSortFields.includes(sortBy) ? sortBy : 'createdAt';
+    const order = sortOrder === 'asc' ? 1 : -1;
+
+    const products = await Product.find(filter).sort({ [sortField]: order });
     res.status(200).json({
       success: true,
       count: products.length,
