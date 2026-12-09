@@ -1,4 +1,5 @@
 const Product = require('../models/Product');
+const StockTransaction = require('../models/StockTransaction');
 
 /**
  * @desc    Get inventory analytics summary
@@ -69,4 +70,59 @@ async function getInventoryAnalytics(req, res, next) {
   }
 }
 
-module.exports = { getInventoryAnalytics };
+module.exports = { getInventoryAnalytics, getStockMovementReport };
+
+/**
+ * @desc    Get stock movement report with optional date range & type
+ * @route   GET /api/reports/stock-movement
+ */
+async function getStockMovementReport(req, res, next) {
+  try {
+    const { startDate, endDate, type } = req.query;
+    const filter = {};
+
+    if (type && ['IN', 'OUT', 'ADJUSTMENT'].includes(type)) {
+      filter.type = type;
+    }
+
+    if (startDate || endDate) {
+      filter.createdAt = {};
+      if (startDate) filter.createdAt.$gte = new Date(startDate);
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        filter.createdAt.$lte = end;
+      }
+    }
+
+    const transactions = await StockTransaction.find(filter)
+      .populate('product', 'name sku unit')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    let totalIn = 0;
+    let totalOut = 0;
+    let totalAdjustments = 0;
+
+    for (const tx of transactions) {
+      if (tx.type === 'IN') totalIn += tx.quantity;
+      else if (tx.type === 'OUT') totalOut += tx.quantity;
+      else if (tx.type === 'ADJUSTMENT') totalAdjustments += 1;
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        summary: {
+          totalTransactions: transactions.length,
+          totalIn,
+          totalOut,
+          totalAdjustments,
+        },
+        transactions,
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
