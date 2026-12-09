@@ -67,3 +67,14 @@ jobs:
         run: npm run lint
       - name: Build production frontend
         run: npm run build
+
+  docker-build:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Build backend image
+        run: docker build -t inventory-backend:ci ./backend
+      - name: Build frontend image
+        run: docker build --build-arg VITE_API_URL=http://localhost:5000 -t inventory-frontend:ci ./frontend

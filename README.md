@@ -82,6 +82,27 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 
 For production, use `backend/.env.production.example` as the required-variable reference. Production startup fails when the database URI, strong JWT secret, or CORS allowlist is missing.
 
+## Docker Compose Startup
+
+For a local containerized stack, copy the example environment file and set a strong JWT secret:
+
+```bash
+cp .env.docker.example .env
+```
+
+Then build and start MongoDB, the backend API, and the frontend:
+
+```bash
+docker compose up --build -d
+```
+
+- Frontend: `http://localhost:8080`
+- Backend health check: `http://localhost:5000/api/health`
+
+Stop the stack with `docker compose down`. Persistent MongoDB data remains in the named Docker volume; use `docker compose down -v` only when you intentionally want to delete that data.
+
+This Compose file is a convenient single-host starting point. For production internet exposure, use a managed MongoDB deployment with authentication, TLS, backups, and a reverse proxy/HTTPS termination, and set `MONGO_URI`, `CORS_ORIGIN`, and `VITE_API_URL` to the deployment's actual values.
+
 ## Frontend Startup Instructions
 
 From the `frontend/` directory:
