@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { QUICK_LINKS } from '../data/dashboardData'
 import { getDashboardSummary } from '../services/dashboardService'
-import { getLowStockProducts } from '../services/productService'
+import {
+  getExpiringProducts,
+  getLowStockProducts,
+} from '../services/productService'
 import { formatCurrency } from '../utils/formatCurrency'
 
 const TONES = ['primary', 'info', 'success', 'warning']
@@ -10,16 +13,22 @@ const TONES = ['primary', 'info', 'success', 'warning']
 function Dashboard() {
   const [summary, setSummary] = useState(null)
   const [lowStockItems, setLowStockItems] = useState([])
+  const [expiringItems, setExpiringItems] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([getDashboardSummary(), getLowStockProducts()])
-      .then(([summaryRes, alertsRes]) => {
+    Promise.all([
+      getDashboardSummary(),
+      getLowStockProducts(),
+      getExpiringProducts(30).catch(() => ({ data: [] })),
+    ])
+      .then(([summaryRes, alertsRes, expiringRes]) => {
         if (cancelled) return
         setSummary(summaryRes.data)
         setLowStockItems(alertsRes.data || [])
+        setExpiringItems(expiringRes.data || [])
       })
       .catch((err) => {
         if (!cancelled) {
@@ -237,6 +246,43 @@ function Dashboard() {
           </div>
         </div>
       </div>
+
+      {expiringItems.length > 0 && (
+        <div className="card" style={{ marginTop: '24px' }}>
+          <div className="card-header">
+            <h2 className="card-title">Expiring Soon (Next 30 Days)</h2>
+            <span className="card-meta">{expiringItems.length} items</span>
+          </div>
+          <div className="table-responsive">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>SKU</th>
+                  <th>Expiry Date</th>
+                  <th>Quantity</th>
+                </tr>
+              </thead>
+              <tbody>
+                {expiringItems.map((item) => (
+                  <tr key={item._id}>
+                    <td className="table-primary">
+                      <Link to={`/products/${item._id}`} className="card-link">
+                        {item.name}
+                      </Link>
+                    </td>
+                    <td className="table-muted">{item.sku}</td>
+                    <td>{new Date(item.expiryDate).toLocaleDateString()}</td>
+                    <td>
+                      {item.quantity} {item.unit || 'pcs'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </section>
   )
 }
