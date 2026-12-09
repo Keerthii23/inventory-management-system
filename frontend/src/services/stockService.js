@@ -1,9 +1,10 @@
+import { apiFetch } from '../utils/apiFetch'
 import { getAuthHeaders } from '../utils/authHeader'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 export async function stockIn(payload) {
-  const response = await fetch(`${API_BASE_URL}/api/stock/in`, {
+  const response = await apiFetch(`${API_BASE_URL}/api/stock/in`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -21,7 +22,7 @@ export async function stockIn(payload) {
 }
 
 export async function stockOut(payload) {
-  const response = await fetch(`${API_BASE_URL}/api/stock/out`, {
+  const response = await apiFetch(`${API_BASE_URL}/api/stock/out`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -39,7 +40,7 @@ export async function stockOut(payload) {
 }
 
 export async function adjustStock(payload) {
-  const response = await fetch(`${API_BASE_URL}/api/stock/adjust`, {
+  const response = await apiFetch(`${API_BASE_URL}/api/stock/adjust`, {
     method: 'POST',
     headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(payload),
@@ -60,7 +61,7 @@ export async function getTransactions(type = '', page = 1, limit = 15) {
   if (page) params.set('page', page)
   if (limit) params.set('limit', limit)
   const query = params.toString() ? `?${params.toString()}` : ''
-  const response = await fetch(`${API_BASE_URL}/api/stock/transactions${query}`)
+  const response = await apiFetch(`${API_BASE_URL}/api/stock/transactions${query}`)
   const data = await response.json()
 
   if (!response.ok) {
