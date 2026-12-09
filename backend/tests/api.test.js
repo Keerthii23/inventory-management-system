@@ -24,6 +24,8 @@ test('authUtils signs and verifies JWT-style tokens', () => {
   assert.equal(decoded.id, 'user123');
   assert.equal(decoded.role, 'admin');
   assert.equal(verifyToken(`${token}tampered`), null);
+  assert.equal(verifyToken('a.b.c'), null);
+  assert.equal(verifyToken('eyJhbGciOiJIUzI1NiJ9.bm90LWpzb24.signature'), null);
 });
 
 test('createRateLimiter blocks requests after max threshold', () => {
