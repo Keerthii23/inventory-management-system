@@ -1,6 +1,6 @@
 const User = require('../models/User');
 const { hashPassword, verifyPassword, signToken } = require('../utils/authUtils');
-const { isValidObjectId } = require('../utils/validators');
+const { isValidObjectId, isValidEmail } = require('../utils/validators');
 
 async function register(req, res, next) {
   try {
@@ -8,7 +8,7 @@ async function register(req, res, next) {
     const email = req.body.email ? String(req.body.email).trim().toLowerCase() : '';
     const password = req.body.password ? String(req.body.password) : '';
 
-    if (!name || !email || password.length < 6) {
+    if (!name || !isValidEmail(email) || password.length < 6) {
       return res.status(400).json({
         success: false,
         message: 'Name, valid email, and password (min 6 chars) are required',
@@ -49,6 +49,12 @@ async function register(req, res, next) {
       },
     });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: 'An account with this email already exists',
+      });
+    }
     return next(error);
   }
 }
