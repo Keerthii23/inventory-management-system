@@ -13,6 +13,7 @@ import GoodsReceiving from './pages/GoodsReceiving'
 import Login from './pages/Login'
 import NotFound from './pages/NotFound'
 import Notifications from './pages/Notifications'
+import ProductDetails from './pages/ProductDetails'
 import Products from './pages/Products'
 import PurchaseOrders from './pages/PurchaseOrders'
 import Register from './pages/Register'
@@ -43,6 +44,7 @@ function App() {
           <Route path="/products" element={<Products />} />
           <Route path="/products/add" element={<AddProduct />} />
           <Route path="/products/edit/:id" element={<EditProduct />} />
+          <Route path="/products/:id" element={<ProductDetails />} />
           <Route path="/stock-in" element={<StockIn />} />
           <Route path="/stock-out" element={<StockOut />} />
           <Route path="/stock-adjustment" element={<StockAdjustment />} />
