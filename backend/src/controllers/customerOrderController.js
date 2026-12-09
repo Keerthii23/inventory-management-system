@@ -2,6 +2,7 @@ const CustomerOrder = require('../models/CustomerOrder');
 const Product = require('../models/Product');
 const StockTransaction = require('../models/StockTransaction');
 const { recordAudit } = require('../utils/auditHelper');
+const { triggerLowStockAlertIfNeeded } = require('../utils/notificationHelper');
 const { isValidObjectId } = require('../utils/validators');
 
 async function getCustomerOrders(req, res, next) {
@@ -134,6 +135,7 @@ async function fulfillCustomerOrder(req, res, next) {
         reference: order.orderNumber,
         notes: `Fulfilled customer order ${order.orderNumber} for ${order.customerName}`,
       });
+      await triggerLowStockAlertIfNeeded(updated);
     }
 
     order.status = 'FULFILLED';
