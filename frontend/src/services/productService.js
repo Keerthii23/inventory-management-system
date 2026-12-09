@@ -6,6 +6,14 @@ export async function getProducts(filters = {}) {
   if (filters.category) params.set('category', filters.category)
   if (filters.supplierId) params.set('supplierId', filters.supplierId)
   if (filters.stockStatus) params.set('stockStatus', filters.stockStatus)
+  if (filters.minPrice !== undefined && filters.minPrice !== '') {
+    params.set('minPrice', filters.minPrice)
+  }
+  if (filters.maxPrice !== undefined && filters.maxPrice !== '') {
+    params.set('maxPrice', filters.maxPrice)
+  }
+  if (filters.sortBy) params.set('sortBy', filters.sortBy)
+  if (filters.sortOrder) params.set('sortOrder', filters.sortOrder)
   const query = params.toString() ? `?${params.toString()}` : ''
 
   const response = await fetch(`${API_BASE_URL}/api/products${query}`)
