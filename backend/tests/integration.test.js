@@ -11,6 +11,7 @@ const StockTransaction = require('../src/models/StockTransaction');
 const Supplier = require('../src/models/Supplier');
 const PurchaseOrder = require('../src/models/PurchaseOrder');
 const GoodsReceipt = require('../src/models/GoodsReceipt');
+const AuditLog = require('../src/models/AuditLog');
 const { hashPassword, signToken } = require('../src/utils/authUtils');
 
 test(
@@ -139,7 +140,30 @@ test(
       const transactions = await StockTransaction.find({ product: product._id });
       assert.equal(transactions.length, 2);
 
-      const supplier = await Supplier.create({ name: 'Integration Supplier' });
+      const categoryResponse = await fetch(`${baseUrl}/api/categories`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ name: 'Integration Category', description: 'Created in integration test' }),
+      });
+      assert.equal(categoryResponse.status, 201);
+
+      const supplierResponse = await fetch(`${baseUrl}/api/suppliers`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ name: 'Integration Supplier', email: 'supplier@example.test' }),
+      });
+      assert.equal(supplierResponse.status, 201);
+      const supplierBody = await supplierResponse.json();
+      const supplierId = supplierBody.data._id;
+
+      const warehouseResponse = await fetch(`${baseUrl}/api/warehouses`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ name: 'Integration Warehouse', code: 'INT-WH' }),
+      });
+      assert.equal(warehouseResponse.status, 201);
+
+      const supplier = await Supplier.findById(supplierId);
       const procurementProduct = await Product.create({
         name: 'Partial Receipt Product',
         sku: 'INT-PO-001',
@@ -147,15 +171,23 @@ test(
         price: 5,
         quantity: 0,
       });
-      const purchaseOrder = await PurchaseOrder.create({
-        orderNumber: 'INT-PO-001',
-        supplier: supplier._id,
-        items: [{
-          product: procurementProduct._id,
-          quantity: 5,
-          unitCost: 5,
-        }],
+      const purchaseOrderResponse = await fetch(`${baseUrl}/api/purchase-orders`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          orderNumber: 'INT-PO-001',
+          supplier: String(supplier._id),
+          items: [{
+            product: String(procurementProduct._id),
+            quantity: 5,
+            unitCost: 5,
+          }],
+        }),
       });
+      assert.equal(purchaseOrderResponse.status, 201);
+      const purchaseOrderBody = await purchaseOrderResponse.json();
+      const purchaseOrderId = purchaseOrderBody.data._id;
+      const purchaseOrder = await PurchaseOrder.findById(purchaseOrderId);
 
       const partialReceipt = await fetch(
         `${baseUrl}/api/purchase-orders/${purchaseOrder._id}/goods-receipt`,
@@ -183,6 +215,13 @@ test(
 
       const receipts = await GoodsReceipt.find({ purchaseOrder: purchaseOrder._id });
       assert.equal(receipts.length, 2);
+
+      const auditActions = await AuditLog.find({
+        action: { $in: ['CREATE_CATEGORY', 'CREATE_SUPPLIER', 'CREATE_WAREHOUSE', 'CREATE_PURCHASE_ORDER', 'CREATE_GOODS_RECEIPT', 'RECEIVE_PURCHASE_ORDER'] },
+      }).distinct('action');
+      for (const action of ['CREATE_CATEGORY', 'CREATE_SUPPLIER', 'CREATE_WAREHOUSE', 'CREATE_PURCHASE_ORDER', 'CREATE_GOODS_RECEIPT', 'RECEIVE_PURCHASE_ORDER']) {
+        assert.ok(auditActions.includes(action), `Missing audit event: ${action}`);
+      }
     } finally {
       await new Promise((resolve) => server.close(resolve));
       await mongoose.connection.dropDatabase();
