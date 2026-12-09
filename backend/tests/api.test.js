@@ -11,7 +11,13 @@ const {
 } = require('../src/utils/authUtils');
 const { createRateLimiter } = require('../src/middleware/securityMiddleware');
 const { buildGoodsReceiptPlan } = require('../src/utils/goodsReceiptUtils');
-const { validateStockAdjustment } = require('../src/utils/stockValidation');
+const { validateStockAdjustment, getAvailableQuantity } = require('../src/utils/stockValidation');
+
+test('available stock excludes quantities reserved for orders', () => {
+  assert.equal(getAvailableQuantity(12, 5), 7);
+  assert.equal(getAvailableQuantity(5, 5), 0);
+  assert.equal(getAvailableQuantity(3, 5), 0);
+});
 
 test('stock adjustment cannot reduce inventory below reserved quantity', () => {
   assert.match(validateStockAdjustment(4, 5), /cannot be less than reserved stock/);
