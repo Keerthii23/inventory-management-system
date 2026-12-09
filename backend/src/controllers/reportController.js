@@ -1,6 +1,7 @@
 const Product = require('../models/Product');
 const PurchaseOrder = require('../models/PurchaseOrder');
 const StockTransaction = require('../models/StockTransaction');
+const { escapeCsvCell } = require('../utils/csvUtils');
 
 /**
  * @desc    Get inventory analytics summary
@@ -79,13 +80,7 @@ module.exports = {
   exportInventoryCsv,
 };
 
-function escapeCsvCell(value) {
-  const str = value === null || value === undefined ? '' : String(value);
-  if (/[",\n\r]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
-}
+
 
 /**
  * @desc    Export inventory report as CSV
