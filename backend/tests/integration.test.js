@@ -8,6 +8,9 @@ const User = require('../src/models/User');
 const Product = require('../src/models/Product');
 const Reservation = require('../src/models/Reservation');
 const StockTransaction = require('../src/models/StockTransaction');
+const Supplier = require('../src/models/Supplier');
+const PurchaseOrder = require('../src/models/PurchaseOrder');
+const GoodsReceipt = require('../src/models/GoodsReceipt');
 const { hashPassword, signToken } = require('../src/utils/authUtils');
 
 test(
@@ -100,6 +103,51 @@ test(
 
       const transactions = await StockTransaction.find({ product: product._id });
       assert.equal(transactions.length, 2);
+
+      const supplier = await Supplier.create({ name: 'Integration Supplier' });
+      const procurementProduct = await Product.create({
+        name: 'Partial Receipt Product',
+        sku: 'INT-PO-001',
+        category: 'Integration',
+        price: 5,
+        quantity: 0,
+      });
+      const purchaseOrder = await PurchaseOrder.create({
+        orderNumber: 'INT-PO-001',
+        supplier: supplier._id,
+        items: [{
+          product: procurementProduct._id,
+          quantity: 5,
+          unitCost: 5,
+        }],
+      });
+
+      const partialReceipt = await fetch(
+        `${baseUrl}/api/purchase-orders/${purchaseOrder._id}/goods-receipt`,
+        {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            items: [{ product: String(procurementProduct._id), receivedQuantity: 2 }],
+          }),
+        }
+      );
+      assert.equal(partialReceipt.status, 201);
+
+      const legacyReceive = await fetch(
+        `${baseUrl}/api/purchase-orders/${purchaseOrder._id}/receive`,
+        { method: 'POST', headers }
+      );
+      assert.equal(legacyReceive.status, 200);
+      const legacyReceiveBody = await legacyReceive.json();
+      assert.equal(legacyReceiveBody.data.status, 'RECEIVED');
+      assert.equal(legacyReceiveBody.data.items[0].receivedQuantity, 5);
+
+      const finalProcurementProduct = await Product.findById(procurementProduct._id);
+      assert.equal(finalProcurementProduct.quantity, 5);
+
+      const receipts = await GoodsReceipt.find({ purchaseOrder: purchaseOrder._id });
+      assert.equal(receipts.length, 2);
     } finally {
       await new Promise((resolve) => server.close(resolve));
       await mongoose.connection.dropDatabase();

@@ -19,7 +19,7 @@ async function getPurchaseOrders(req, res, next) {
     const filter = {};
     if (
       req.query.status &&
-      ['PENDING', 'ORDERED', 'RECEIVED', 'CANCELLED'].includes(req.query.status)
+      ['PENDING', 'ORDERED', 'PARTIAL', 'RECEIVED', 'CANCELLED'].includes(req.query.status)
     ) {
       filter.status = req.query.status;
     }
@@ -158,14 +158,12 @@ async function receivePurchaseOrder(req, res, next) {
         message: 'Purchase order not found',
       });
     }
-
     if (order.status === 'RECEIVED') {
       return res.status(400).json({
         success: false,
         message: 'Purchase order has already been received',
       });
     }
-
     if (order.status === 'CANCELLED') {
       return res.status(400).json({
         success: false,
@@ -173,28 +171,93 @@ async function receivePurchaseOrder(req, res, next) {
       });
     }
 
-    for (const item of order.items) {
-      const product = await Product.findById(item.product);
-      if (!product) continue;
-
-      const previousQuantity = product.quantity;
-      product.quantity += item.quantity;
-      await product.save();
-
-      await StockTransaction.create({
-        product: product._id,
-        type: 'IN',
-        quantity: item.quantity,
-        previousQuantity,
-        newQuantity: product.quantity,
-        reference: order.orderNumber,
-        notes: `Received via Purchase Order ${order.orderNumber}`,
+    const planResult = buildGoodsReceiptPlan(order.items, undefined);
+    if (planResult.error) {
+      return res.status(400).json({
+        success: false,
+        message: planResult.error,
       });
     }
 
-    order.status = 'RECEIVED';
-    order.receivedDate = new Date();
-    await order.save();
+    const productIds = [...new Set(planResult.plan.map((line) => line.productId))];
+    const existingProducts = await Product.find({ _id: { $in: productIds } }).select('_id');
+    const existingProductIds = new Set(existingProducts.map((product) => String(product._id)));
+    const missingProduct = productIds.find((productId) => !existingProductIds.has(productId));
+    if (missingProduct) {
+      return res.status(409).json({
+        success: false,
+        message: `Product ${missingProduct} no longer exists; no goods were received`,
+      });
+    }
+
+    const receivedItems = [];
+    const appliedChanges = [];
+    let receipt;
+
+    try {
+      for (const line of planResult.plan) {
+        const product = await Product.findByIdAndUpdate(
+          line.productId,
+          { $inc: { quantity: line.quantity } },
+          { new: true }
+        );
+        if (!product) {
+          const error = new Error('A purchase-order product was removed during receipt');
+          error.statusCode = 409;
+          throw error;
+        }
+
+        const applied = {
+          productId: product._id,
+          quantity: line.quantity,
+          transactionId: null,
+        };
+        appliedChanges.push(applied);
+
+        const previousQuantity = product.quantity - line.quantity;
+        const transaction = await StockTransaction.create({
+          product: product._id,
+          type: 'IN',
+          quantity: line.quantity,
+          previousQuantity,
+          newQuantity: product.quantity,
+          reference: order.orderNumber,
+          notes: `Received via Purchase Order ${order.orderNumber}`,
+        });
+        applied.transactionId = transaction._id;
+
+        line.item.receivedQuantity = (line.item.receivedQuantity || 0) + line.quantity;
+        receivedItems.push({
+          product: product._id,
+          receivedQuantity: line.quantity,
+        });
+      }
+
+      receipt = await GoodsReceipt.create({
+        purchaseOrder: order._id,
+        orderNumber: order.orderNumber,
+        receivedBy: req.body.receivedBy ? String(req.body.receivedBy).trim() : 'Warehouse Staff',
+        items: receivedItems,
+        notes: req.body.notes ? String(req.body.notes).trim() : '',
+      });
+
+      order.status = 'RECEIVED';
+      order.receivedDate = new Date();
+      await order.save();
+    } catch (error) {
+      for (const applied of appliedChanges.reverse()) {
+        await Product.findByIdAndUpdate(applied.productId, {
+          $inc: { quantity: -applied.quantity },
+        });
+        if (applied.transactionId) {
+          await StockTransaction.findByIdAndDelete(applied.transactionId);
+        }
+      }
+      if (receipt) {
+        await GoodsReceipt.findByIdAndDelete(receipt._id);
+      }
+      throw error;
+    }
 
     const populated = await PurchaseOrder.findById(order._id)
       .populate('supplier', 'name email phone')
@@ -202,10 +265,16 @@ async function receivePurchaseOrder(req, res, next) {
 
     return res.status(200).json({
       success: true,
-      message: 'Purchase order received and stock updated',
+      message: 'Remaining purchase-order quantities received and stock updated',
       data: populated,
     });
   } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
+    }
     return next(error);
   }
 }
