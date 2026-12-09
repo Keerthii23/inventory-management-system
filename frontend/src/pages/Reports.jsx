@@ -3,12 +3,14 @@ import {
   getInventoryAnalytics,
   getInventoryValuationReport,
   getStockMovementReport,
+  getSupplierPerformanceReport,
 } from '../services/reportService'
 
 function Reports() {
   const [analytics, setAnalytics] = useState(null)
   const [movement, setMovement] = useState(null)
   const [valuation, setValuation] = useState(null)
+  const [supplierPerf, setSupplierPerf] = useState([])
   const [movementFilters, setMovementFilters] = useState({
     startDate: '',
     endDate: '',
@@ -23,12 +25,14 @@ function Reports() {
       getInventoryAnalytics(),
       getStockMovementReport(),
       getInventoryValuationReport(),
+      getSupplierPerformanceReport(),
     ])
-      .then(([analyticsRes, movementRes, valuationRes]) => {
+      .then(([analyticsRes, movementRes, valuationRes, perfRes]) => {
         if (cancelled) return
         setAnalytics(analyticsRes.data)
         setMovement(movementRes.data)
         setValuation(valuationRes.data)
+        setSupplierPerf(perfRes.data || [])
       })
       .catch((err) => {
         if (!cancelled) setError(err.message || 'Unable to load reports')
@@ -298,6 +302,42 @@ function Reports() {
                         <td className="table-primary">
                           ${Number(item.totalValue).toFixed(2)}
                         </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          <div className="card" style={{ marginTop: '24px' }}>
+            <div className="card-header">
+              <h2 className="card-title">Supplier Performance</h2>
+            </div>
+            {supplierPerf.length === 0 ? (
+              <p className="card-meta">No supplier order history yet.</p>
+            ) : (
+              <div className="table-responsive">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Supplier</th>
+                      <th>Total Orders</th>
+                      <th>Received</th>
+                      <th>Cancelled</th>
+                      <th>Fulfillment</th>
+                      <th>Total Spend</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {supplierPerf.map((s) => (
+                      <tr key={s.supplierId}>
+                        <td className="table-primary">{s.supplierName}</td>
+                        <td>{s.totalOrders}</td>
+                        <td>{s.receivedOrders}</td>
+                        <td>{s.cancelledOrders}</td>
+                        <td>{s.fulfillmentRate}%</td>
+                        <td>${Number(s.totalSpend).toFixed(2)}</td>
                       </tr>
                     ))}
                   </tbody>
