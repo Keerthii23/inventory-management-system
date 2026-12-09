@@ -131,7 +131,7 @@ npm start
 npm test
 ```
 
-Health check endpoint: `GET /api/health`
+Liveness endpoint: `GET /api/health` (API process is running). Readiness endpoint: `GET /api/ready` (MongoDB connection is established).
 
 ## Implemented Modules
 
