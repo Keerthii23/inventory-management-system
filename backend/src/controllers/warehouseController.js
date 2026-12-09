@@ -1,10 +1,6 @@
-const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const Warehouse = require('../models/Warehouse');
-
-function isValidObjectId(id) {
-  return mongoose.Types.ObjectId.isValid(id);
-}
+const { isValidObjectId } = require('../utils/validators');
 
 async function getWarehouses(req, res, next) {
   try {

@@ -1,10 +1,6 @@
-const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const Supplier = require('../models/Supplier');
-
-function isValidObjectId(id) {
-  return mongoose.Types.ObjectId.isValid(id);
-}
+const { escapeRegex, isValidObjectId } = require('../utils/validators');
 
 async function resolveSupplierFields(body) {
   if (!body.supplierId) {
@@ -50,12 +46,7 @@ async function getProducts(req, res, next) {
     const filter = {};
 
     if (search && String(search).trim()) {
-      const regex = new RegExp(
-        String(search)
-          .trim()
-          .replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
-        'i'
-      );
+      const regex = new RegExp(escapeRegex(String(search).trim()), 'i');
       filter.$or = [
         { name: regex },
         { sku: regex },
