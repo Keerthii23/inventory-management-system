@@ -18,6 +18,21 @@ test('authUtils hashes and verifies passwords correctly', () => {
   assert.equal(verifyPassword('WrongPass', hash), false);
 });
 
+test('authUtils requires an explicit JWT secret in production', () => {
+  const previousNodeEnv = process.env.NODE_ENV;
+  const previousJwtSecret = process.env.JWT_SECRET;
+  try {
+    process.env.NODE_ENV = 'production';
+    delete process.env.JWT_SECRET;
+    assert.throws(() => signToken({ id: 'user123' }), /JWT_SECRET must be configured in production/);
+  } finally {
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+    if (previousJwtSecret === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = previousJwtSecret;
+  }
+});
+
 test('authUtils signs and verifies JWT-style tokens', () => {
   const token = signToken({ id: 'user123', role: 'admin' });
   const decoded = verifyToken(token);
