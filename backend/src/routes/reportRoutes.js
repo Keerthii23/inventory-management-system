@@ -7,7 +7,10 @@ const {
   exportInventoryCsv,
 } = require('../controllers/reportController');
 
+const { protect } = require('../middleware/authMiddleware');
+
 const router = express.Router();
+router.use(protect);
 
 router.get('/analytics', getInventoryAnalytics);
 router.get('/stock-movement', getStockMovementReport);
