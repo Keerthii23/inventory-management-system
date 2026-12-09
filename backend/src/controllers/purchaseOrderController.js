@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const GoodsReceipt = require('../models/GoodsReceipt');
 const Product = require('../models/Product');
 const PurchaseOrder = require('../models/PurchaseOrder');
 const StockTransaction = require('../models/StockTransaction');
@@ -259,7 +260,115 @@ module.exports = {
   markPurchaseOrderOrdered,
   receivePurchaseOrder,
   cancelPurchaseOrder,
+  createGoodsReceipt,
+  getGoodsReceipts,
 };
+
+/**
+ * @desc    Create a goods receipt for a purchase order and update stock
+ * @route   POST /api/purchase-orders/:id/goods-receipt
+ */
+async function createGoodsReceipt(req, res, next) {
+  try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid purchase order ID',
+      });
+    }
+
+    const order = await PurchaseOrder.findById(req.params.id);
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: 'Purchase order not found',
+      });
+    }
+
+    if (order.status === 'CANCELLED') {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot receive goods for a cancelled order',
+      });
+    }
+
+    if (order.status === 'RECEIVED') {
+      return res.status(400).json({
+        success: false,
+        message: 'Purchase order has already been fully received',
+      });
+    }
+
+    const { receivedBy, notes } = req.body;
+    const receivedItems = [];
+
+    for (const item of order.items) {
+      const product = await Product.findById(item.product);
+      if (!product) continue;
+
+      const previousQuantity = product.quantity;
+      product.quantity += item.quantity;
+      await product.save();
+
+      await StockTransaction.create({
+        product: product._id,
+        type: 'IN',
+        quantity: item.quantity,
+        previousQuantity,
+        newQuantity: product.quantity,
+        reference: order.orderNumber,
+        notes: notes
+          ? String(notes).trim()
+          : `Goods receipt for PO ${order.orderNumber}`,
+      });
+
+      receivedItems.push({
+        product: product._id,
+        receivedQuantity: item.quantity,
+      });
+    }
+
+    const receipt = await GoodsReceipt.create({
+      purchaseOrder: order._id,
+      orderNumber: order.orderNumber,
+      receivedBy: receivedBy ? String(receivedBy).trim() : 'Warehouse Staff',
+      items: receivedItems,
+      notes: notes ? String(notes).trim() : '',
+    });
+
+    order.status = 'RECEIVED';
+    order.receivedDate = new Date();
+    await order.save();
+
+    return res.status(201).json({
+      success: true,
+      message: 'Goods receipt recorded and stock updated',
+      data: receipt,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+/**
+ * @desc    Get all goods receipts
+ * @route   GET /api/purchase-orders/goods-receipts
+ */
+async function getGoodsReceipts(req, res, next) {
+  try {
+    const receipts = await GoodsReceipt.find()
+      .populate('items.product', 'name sku unit')
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      count: receipts.length,
+      data: receipts,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
 
 /**
  * @desc    Mark a pending purchase order as ORDERED

@@ -58,3 +58,30 @@ export async function cancelPurchaseOrder(id) {
   }
   return data
 }
+
+export async function getGoodsReceipts() {
+  const response = await fetch(
+    `${API_BASE_URL}/api/purchase-orders/goods-receipts`
+  )
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to fetch goods receipts')
+  }
+  return data
+}
+
+export async function createGoodsReceipt(orderId, payload) {
+  const response = await fetch(
+    `${API_BASE_URL}/api/purchase-orders/${orderId}/goods-receipt`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }
+  )
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to record goods receipt')
+  }
+  return data
+}

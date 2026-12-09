@@ -4,6 +4,7 @@ import AddProduct from './pages/AddProduct'
 import Categories from './pages/Categories'
 import Dashboard from './pages/Dashboard'
 import EditProduct from './pages/EditProduct'
+import GoodsReceiving from './pages/GoodsReceiving'
 import Products from './pages/Products'
 import PurchaseOrders from './pages/PurchaseOrders'
 import Reports from './pages/Reports'
@@ -31,6 +32,7 @@ function App() {
           <Route path="/suppliers" element={<Suppliers />} />
           <Route path="/suppliers/:id" element={<SupplierDetails />} />
           <Route path="/purchase-orders" element={<PurchaseOrders />} />
+          <Route path="/goods-receiving" element={<GoodsReceiving />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
