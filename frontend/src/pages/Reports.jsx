@@ -1,16 +1,27 @@
 import { useEffect, useState } from 'react'
-import { getInventoryAnalytics } from '../services/reportService'
+import {
+  getInventoryAnalytics,
+  getStockMovementReport,
+} from '../services/reportService'
 
 function Reports() {
   const [analytics, setAnalytics] = useState(null)
+  const [movement, setMovement] = useState(null)
+  const [movementFilters, setMovementFilters] = useState({
+    startDate: '',
+    endDate: '',
+    type: '',
+  })
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let cancelled = false
-    getInventoryAnalytics()
-      .then((res) => {
-        if (!cancelled) setAnalytics(res.data)
+    Promise.all([getInventoryAnalytics(), getStockMovementReport()])
+      .then(([analyticsRes, movementRes]) => {
+        if (cancelled) return
+        setAnalytics(analyticsRes.data)
+        setMovement(movementRes.data)
       })
       .catch((err) => {
         if (!cancelled) setError(err.message || 'Unable to load reports')
@@ -22,6 +33,18 @@ function Reports() {
       cancelled = true
     }
   }, [])
+
+  async function handleMovementFilter(event) {
+    const { name, value } = event.target
+    const nextFilters = { ...movementFilters, [name]: value }
+    setMovementFilters(nextFilters)
+    try {
+      const res = await getStockMovementReport(nextFilters)
+      setMovement(res.data)
+    } catch (err) {
+      setError(err.message || 'Unable to filter stock movement')
+    }
+  }
 
   return (
     <section>
@@ -134,6 +157,100 @@ function Reports() {
                 </div>
               )}
             </div>
+          </div>
+
+          <div className="card" style={{ marginTop: '24px' }}>
+            <div className="card-header">
+              <h2 className="card-title">Stock Movement Report</h2>
+              <span className="card-meta">
+                In: {movement?.summary?.totalIn || 0} • Out:{' '}
+                {movement?.summary?.totalOut || 0} • Adjustments:{' '}
+                {movement?.summary?.totalAdjustments || 0}
+              </span>
+            </div>
+
+            <div className="form-grid" style={{ marginBottom: '16px' }}>
+              <div className="form-group">
+                <label htmlFor="startDate" className="form-label">
+                  Start Date
+                </label>
+                <input
+                  id="startDate"
+                  name="startDate"
+                  type="date"
+                  className="input"
+                  value={movementFilters.startDate}
+                  onChange={handleMovementFilter}
+                />
+              </div>
+              <div className="form-group">
+                <label htmlFor="endDate" className="form-label">
+                  End Date
+                </label>
+                <input
+                  id="endDate"
+                  name="endDate"
+                  type="date"
+                  className="input"
+                  value={movementFilters.endDate}
+                  onChange={handleMovementFilter}
+                />
+              </div>
+              <div className="form-group">
+                <label htmlFor="type" className="form-label">
+                  Movement Type
+                </label>
+                <select
+                  id="type"
+                  name="type"
+                  className="select"
+                  value={movementFilters.type}
+                  onChange={handleMovementFilter}
+                >
+                  <option value="">All Types</option>
+                  <option value="IN">Stock In</option>
+                  <option value="OUT">Stock Out</option>
+                  <option value="ADJUSTMENT">Adjustment</option>
+                </select>
+              </div>
+            </div>
+
+            {!movement?.transactions?.length ? (
+              <p className="card-meta">
+                No stock movements match the selected filters.
+              </p>
+            ) : (
+              <div className="table-responsive">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Product</th>
+                      <th>Type</th>
+                      <th>Quantity</th>
+                      <th>Prev → New</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {movement.transactions.map((tx) => (
+                      <tr key={tx._id}>
+                        <td className="table-muted">
+                          {new Date(tx.createdAt).toLocaleString()}
+                        </td>
+                        <td className="table-primary">
+                          {tx.product?.name || 'Deleted Product'}
+                        </td>
+                        <td>{tx.type}</td>
+                        <td>{tx.quantity}</td>
+                        <td className="table-muted">
+                          {tx.previousQuantity} → {tx.newQuantity}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </>
       )}

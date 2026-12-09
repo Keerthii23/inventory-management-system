@@ -8,3 +8,18 @@ export async function getInventoryAnalytics() {
   }
   return data
 }
+
+export async function getStockMovementReport(filters = {}) {
+  const params = new URLSearchParams()
+  if (filters.startDate) params.set('startDate', filters.startDate)
+  if (filters.endDate) params.set('endDate', filters.endDate)
+  if (filters.type) params.set('type', filters.type)
+  const query = params.toString() ? `?${params.toString()}` : ''
+
+  const response = await fetch(`${API_BASE_URL}/api/reports/stock-movement${query}`)
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to fetch stock movement report')
+  }
+  return data
+}
