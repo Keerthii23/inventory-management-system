@@ -1,4 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import ErrorBoundary from './components/ErrorBoundary'
 import MainLayout from './components/MainLayout'
 import { AuthProvider } from './context/AuthContext'
 import AddProduct from './pages/AddProduct'
@@ -8,6 +9,7 @@ import Dashboard from './pages/Dashboard'
 import EditProduct from './pages/EditProduct'
 import GoodsReceiving from './pages/GoodsReceiving'
 import Login from './pages/Login'
+import NotFound from './pages/NotFound'
 import Notifications from './pages/Notifications'
 import Products from './pages/Products'
 import PurchaseOrders from './pages/PurchaseOrders'
@@ -27,9 +29,10 @@ import Warehouses from './pages/Warehouses'
 
 function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
+    <ErrorBoundary>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route element={<MainLayout />}>
@@ -54,11 +57,12 @@ function App() {
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/audit-logs" element={<AuditLogs />} />
           <Route path="/settings" element={<Settings />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
     </BrowserRouter>
     </AuthProvider>
+    </ErrorBoundary>
   )
 }
 
