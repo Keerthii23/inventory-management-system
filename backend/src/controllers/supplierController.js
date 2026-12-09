@@ -1,6 +1,7 @@
 const Product = require('../models/Product');
 const PurchaseOrder = require('../models/PurchaseOrder');
 const Supplier = require('../models/Supplier');
+const { recordAudit } = require('../utils/auditHelper');
 const { isValidEmail, isValidObjectId } = require('../utils/validators');
 
 /**
@@ -109,6 +110,7 @@ async function createSupplier(req, res, next) {
       address: req.body.address ? String(req.body.address).trim() : '',
       notes: req.body.notes ? String(req.body.notes).trim() : '',
     });
+    await recordAudit({ action: 'CREATE_SUPPLIER', entityType: 'Supplier', entityId: supplier._id, details: `Created supplier ${supplier.name}`, req });
 
     return res.status(201).json({
       success: true,
@@ -176,6 +178,7 @@ async function updateSupplier(req, res, next) {
         message: 'Supplier not found',
       });
     }
+    await recordAudit({ action: 'UPDATE_SUPPLIER', entityType: 'Supplier', entityId: supplier._id, details: `Updated supplier ${supplier.name}`, req });
 
     return res.status(200).json({
       success: true,
@@ -230,6 +233,7 @@ async function deleteSupplier(req, res, next) {
     }
 
     await supplier.deleteOne();
+    await recordAudit({ action: 'DELETE_SUPPLIER', entityType: 'Supplier', entityId: supplier._id, details: `Deleted supplier ${supplier.name}`, req });
 
     return res.status(200).json({
       success: true,

@@ -4,6 +4,7 @@ const Product = require('../models/Product');
 const PurchaseOrder = require('../models/PurchaseOrder');
 const StockTransaction = require('../models/StockTransaction');
 const Supplier = require('../models/Supplier');
+const { recordAudit } = require('../utils/auditHelper');
 const { buildGoodsReceiptPlan } = require('../utils/goodsReceiptUtils');
 
 function isValidObjectId(id) {
@@ -117,6 +118,7 @@ async function createPurchaseOrder(req, res, next) {
       expectedDate: expectedDate || null,
       notes: notes ? String(notes).trim() : '',
     });
+    await recordAudit({ action: 'CREATE_PURCHASE_ORDER', entityType: 'PurchaseOrder', entityId: order._id, details: `Created purchase order ${order.orderNumber}`, req });
 
     const populated = await PurchaseOrder.findById(order._id)
       .populate('supplier', 'name email phone')
@@ -244,6 +246,7 @@ async function receivePurchaseOrder(req, res, next) {
       order.status = 'RECEIVED';
       order.receivedDate = new Date();
       await order.save();
+      await recordAudit({ action: 'RECEIVE_PURCHASE_ORDER', entityType: 'PurchaseOrder', entityId: order._id, details: `Received remaining quantities for purchase order ${order.orderNumber}`, req });
     } catch (error) {
       for (const applied of appliedChanges.reverse()) {
         await Product.findByIdAndUpdate(applied.productId, {
@@ -309,6 +312,7 @@ async function cancelPurchaseOrder(req, res, next) {
 
     order.status = 'CANCELLED';
     await order.save();
+    await recordAudit({ action: 'CANCEL_PURCHASE_ORDER', entityType: 'PurchaseOrder', entityId: order._id, details: `Cancelled purchase order ${order.orderNumber}`, req });
 
     const populated = await PurchaseOrder.findById(order._id)
       .populate('supplier', 'name email phone')
@@ -473,6 +477,7 @@ async function createGoodsReceipt(req, res, next) {
     order.status = allReceived ? 'RECEIVED' : 'PARTIAL';
     if (allReceived) order.receivedDate = new Date();
     await order.save();
+    await recordAudit({ action: 'CREATE_GOODS_RECEIPT', entityType: 'GoodsReceipt', entityId: receipt._id, details: `Recorded goods receipt for purchase order ${order.orderNumber}`, req });
 
     return res.status(201).json({
       success: true,
