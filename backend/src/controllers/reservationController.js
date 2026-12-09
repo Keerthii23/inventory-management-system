@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const Reservation = require('../models/Reservation');
 const StockTransaction = require('../models/StockTransaction');
+const { recordAudit } = require('../utils/auditHelper');
 const { getReservationTransitionError } = require('../utils/reservationTransitions');
 
 function isValidObjectId(id) {
@@ -80,6 +81,7 @@ async function createReservation(req, res, next) {
       reservedFor: String(reservedFor).trim(),
       notes: notes ? String(notes).trim() : '',
     });
+    await recordAudit({ action: 'CREATE_RESERVATION', entityType: 'Reservation', entityId: reservation._id, details: `Reserved ${qty} units for ${String(reservedFor).trim()}`, req });
 
     const populated = await Reservation.findById(reservation._id).populate(
       'product',
@@ -138,6 +140,7 @@ async function releaseReservation(req, res, next) {
       }
     }
 
+    await recordAudit({ action: 'RELEASE_RESERVATION', entityType: 'Reservation', entityId: reservation._id, details: `Released reservation ${reservation._id}`, req });
     const populated = await Reservation.findById(reservation._id).populate(
       'product',
       'name sku quantity reservedQuantity unit'
@@ -225,6 +228,7 @@ async function fulfillReservation(req, res, next) {
       throw error;
     }
 
+    await recordAudit({ action: 'FULFILL_RESERVATION', entityType: 'Reservation', entityId: reservation._id, details: `Fulfilled reservation ${reservation._id}`, req });
     const populated = await Reservation.findById(reservation._id).populate(
       'product',
       'name sku quantity reservedQuantity unit'
