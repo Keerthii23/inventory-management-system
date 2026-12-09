@@ -42,6 +42,19 @@ export async function getLowStockProducts() {
   return data
 }
 
+export async function getExpiringProducts(days = 30) {
+  const response = await fetch(
+    `${API_BASE_URL}/api/products/expiring?days=${encodeURIComponent(days)}`
+  )
+  const data = await response.json()
+
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to fetch expiring products')
+  }
+
+  return data
+}
+
 export async function getProductById(id) {
   const response = await fetch(`${API_BASE_URL}/api/products/${id}`)
   const data = await response.json()
