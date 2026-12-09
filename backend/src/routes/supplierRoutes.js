@@ -9,12 +9,13 @@ const {
 } = require('../controllers/supplierController');
 
 const router = express.Router();
+router.use(protect);
 
 router.route('/').get(getSuppliers).post(createSupplier);
 router
   .route('/:id')
   .get(getSupplierById)
   .put(updateSupplier)
-  .delete(protect, authorize('admin'), deleteSupplier);
+  .delete(authorize('admin'), deleteSupplier);
 
 module.exports = router;
