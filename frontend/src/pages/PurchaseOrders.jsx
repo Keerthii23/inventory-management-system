@@ -4,6 +4,7 @@ import {
   cancelPurchaseOrder,
   createPurchaseOrder,
   getPurchaseOrders,
+  markPurchaseOrderOrdered,
   receivePurchaseOrder,
 } from '../services/purchaseOrderService'
 import { getSuppliers } from '../services/supplierService'
@@ -16,6 +17,7 @@ function getOrderBadge(status) {
 
 function PurchaseOrders() {
   const [orders, setOrders] = useState([])
+  const [statusFilter, setStatusFilter] = useState('')
   const [suppliers, setSuppliers] = useState([])
   const [products, setProducts] = useState([])
   const [isLoading, setIsLoading] = useState(true)
@@ -125,6 +127,32 @@ function PurchaseOrders() {
       setFormError(err.message || 'Failed to create purchase order')
     } finally {
       setIsSubmitting(false)
+    }
+  }
+
+  async function handleStatusFilter(event) {
+    const nextStatus = event.target.value
+    setStatusFilter(nextStatus)
+    try {
+      const res = await getPurchaseOrders(nextStatus)
+      setOrders(res.data || [])
+    } catch (err) {
+      setActionError(err.message || 'Failed to filter purchase orders')
+    }
+  }
+
+  async function handleMarkOrdered(orderId) {
+    setActionError('')
+    setBusyId(orderId)
+    try {
+      const result = await markPurchaseOrderOrdered(orderId)
+      setOrders((prev) =>
+        prev.map((o) => (o._id === orderId ? result.data : o))
+      )
+    } catch (err) {
+      setActionError(err.message || 'Failed to mark order as ordered')
+    } finally {
+      setBusyId(null)
     }
   }
 
@@ -322,7 +350,19 @@ function PurchaseOrders() {
         <div className="card">
           <div className="card-header">
             <h2 className="card-title">Purchase Orders</h2>
-            <span className="card-meta">{orders.length} total</span>
+            <select
+              aria-label="Filter purchase orders by status"
+              className="select"
+              style={{ width: 'auto' }}
+              value={statusFilter}
+              onChange={handleStatusFilter}
+            >
+              <option value="">All Statuses</option>
+              <option value="PENDING">PENDING</option>
+              <option value="ORDERED">ORDERED</option>
+              <option value="RECEIVED">RECEIVED</option>
+              <option value="CANCELLED">CANCELLED</option>
+            </select>
           </div>
 
           {actionError && (
@@ -347,6 +387,7 @@ function PurchaseOrders() {
                     <th>Order #</th>
                     <th>Supplier</th>
                     <th>Items</th>
+                    <th>Total</th>
                     <th>Status</th>
                     <th>Actions</th>
                   </tr>
@@ -365,6 +406,16 @@ function PurchaseOrders() {
                           .join(', ')}
                       </td>
                       <td>
+                        $
+                        {Number(
+                          order.totalCost ??
+                            (order.items || []).reduce(
+                              (s, i) => s + i.quantity * i.unitCost,
+                              0
+                            )
+                        ).toFixed(2)}
+                      </td>
+                      <td>
                         <span
                           className={`status-badge ${getOrderBadge(order.status)}`}
                         >
@@ -375,6 +426,17 @@ function PurchaseOrders() {
                         {order.status === 'PENDING' ||
                         order.status === 'ORDERED' ? (
                           <div className="table-actions">
+                            {order.status === 'PENDING' && (
+                              <button
+                                type="button"
+                                className="card-link"
+                                style={{ background: 'none', border: 'none' }}
+                                disabled={busyId === order._id}
+                                onClick={() => handleMarkOrdered(order._id)}
+                              >
+                                Mark Ordered
+                              </button>
+                            )}
                             <button
                               type="button"
                               className="card-link"

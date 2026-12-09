@@ -14,15 +14,32 @@ function isValidObjectId(id) {
  */
 async function getPurchaseOrders(req, res, next) {
   try {
-    const orders = await PurchaseOrder.find()
+    const filter = {};
+    if (
+      req.query.status &&
+      ['PENDING', 'ORDERED', 'RECEIVED', 'CANCELLED'].includes(req.query.status)
+    ) {
+      filter.status = req.query.status;
+    }
+
+    const orders = await PurchaseOrder.find(filter)
       .populate('supplier', 'name email phone')
       .populate('items.product', 'name sku unit')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const enriched = orders.map((order) => ({
+      ...order,
+      totalCost: (order.items || []).reduce(
+        (sum, item) => sum + (item.quantity || 0) * (item.unitCost || 0),
+        0
+      ),
+    }));
 
     return res.status(200).json({
       success: true,
-      count: orders.length,
-      data: orders,
+      count: enriched.length,
+      data: enriched,
     });
   } catch (error) {
     return next(error);
@@ -239,6 +256,52 @@ async function cancelPurchaseOrder(req, res, next) {
 module.exports = {
   getPurchaseOrders,
   createPurchaseOrder,
+  markPurchaseOrderOrdered,
   receivePurchaseOrder,
   cancelPurchaseOrder,
 };
+
+/**
+ * @desc    Mark a pending purchase order as ORDERED
+ * @route   POST /api/purchase-orders/:id/order
+ */
+async function markPurchaseOrderOrdered(req, res, next) {
+  try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid purchase order ID',
+      });
+    }
+
+    const order = await PurchaseOrder.findById(req.params.id);
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: 'Purchase order not found',
+      });
+    }
+
+    if (order.status !== 'PENDING') {
+      return res.status(400).json({
+        success: false,
+        message: 'Only pending purchase orders can be marked as ordered',
+      });
+    }
+
+    order.status = 'ORDERED';
+    await order.save();
+
+    const populated = await PurchaseOrder.findById(order._id)
+      .populate('supplier', 'name email phone')
+      .populate('items.product', 'name sku unit');
+
+    return res.status(200).json({
+      success: true,
+      message: 'Purchase order marked as ordered',
+      data: populated,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}

@@ -1,7 +1,8 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
-export async function getPurchaseOrders() {
-  const response = await fetch(`${API_BASE_URL}/api/purchase-orders`)
+export async function getPurchaseOrders(status = '') {
+  const query = status ? `?status=${encodeURIComponent(status)}` : ''
+  const response = await fetch(`${API_BASE_URL}/api/purchase-orders${query}`)
   const data = await response.json()
   if (!response.ok) {
     throw new Error(data.message || 'Failed to fetch purchase orders')
@@ -18,6 +19,18 @@ export async function createPurchaseOrder(payload) {
   const data = await response.json()
   if (!response.ok) {
     throw new Error(data.message || 'Failed to create purchase order')
+  }
+  return data
+}
+
+export async function markPurchaseOrderOrdered(id) {
+  const response = await fetch(
+    `${API_BASE_URL}/api/purchase-orders/${id}/order`,
+    { method: 'POST' }
+  )
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to mark order as ordered')
   }
   return data
 }
