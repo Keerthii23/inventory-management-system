@@ -40,6 +40,7 @@ async function getProducts(req, res, next) {
       search,
       category,
       supplierId,
+      warehouseId,
       stockStatus,
       minPrice,
       maxPrice,
@@ -69,6 +70,10 @@ async function getProducts(req, res, next) {
 
     if (supplierId && isValidObjectId(supplierId)) {
       filter.supplierId = supplierId;
+    }
+
+    if (warehouseId && isValidObjectId(warehouseId)) {
+      filter.warehouseId = warehouseId;
     }
 
     if (minPrice !== undefined && minPrice !== '' && !Number.isNaN(Number(minPrice))) {

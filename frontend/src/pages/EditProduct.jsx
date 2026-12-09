@@ -2,17 +2,20 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { getProductById, updateProduct } from '../services/productService'
 import { getSuppliers } from '../services/supplierService'
+import { getWarehouses } from '../services/warehouseService'
 
 function EditProduct() {
   const { id } = useParams()
   const navigate = useNavigate()
   const [suppliers, setSuppliers] = useState([])
+  const [warehouses, setWarehouses] = useState([])
   const [formData, setFormData] = useState({
     name: '',
     sku: '',
     description: '',
     category: '',
     supplierId: '',
+    warehouseId: '',
     price: '',
     quantity: '',
     reorderLevel: '10',
@@ -32,10 +35,15 @@ function EditProduct() {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([getProductById(id), getSuppliers().catch(() => ({ data: [] }))])
-      .then(([result, supResult]) => {
+    Promise.all([
+      getProductById(id),
+      getSuppliers().catch(() => ({ data: [] })),
+      getWarehouses().catch(() => ({ data: [] })),
+    ])
+      .then(([result, supResult, whResult]) => {
         if (cancelled) return
         setSuppliers(supResult.data || [])
+        setWarehouses(whResult.data || [])
         const p = result.data
         setFormData({
           name: p.name || '',
@@ -43,6 +51,7 @@ function EditProduct() {
           description: p.description || '',
           category: p.category || '',
           supplierId: p.supplierId || '',
+          warehouseId: p.warehouseId || '',
           price: p.price !== undefined ? String(p.price) : '',
           quantity: p.quantity !== undefined ? String(p.quantity) : '',
           reorderLevel:
@@ -123,6 +132,7 @@ function EditProduct() {
         description: formData.description.trim(),
         category: formData.category.trim(),
         supplierId: formData.supplierId || null,
+        warehouseId: formData.warehouseId || null,
         price: Number(formData.price),
         quantity: Number(formData.quantity),
         reorderLevel:
@@ -256,6 +266,26 @@ function EditProduct() {
                   {suppliers.map((sup) => (
                     <option key={sup._id} value={sup._id}>
                       {sup.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="warehouseId" className="form-label">
+                  Warehouse
+                </label>
+                <select
+                  id="warehouseId"
+                  name="warehouseId"
+                  className="select"
+                  value={formData.warehouseId}
+                  onChange={handleChange}
+                >
+                  <option value="">Select a warehouse (optional)</option>
+                  {warehouses.map((wh) => (
+                    <option key={wh._id} value={wh._id}>
+                      {wh.name} ({wh.code})
                     </option>
                   ))}
                 </select>

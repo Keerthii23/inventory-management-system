@@ -33,6 +33,11 @@ const productSchema = new mongoose.Schema(
       ref: 'Supplier',
       default: null,
     },
+    warehouseId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Warehouse',
+      default: null,
+    },
     price: {
       type: Number,
       required: [true, 'Product price is required'],
@@ -87,6 +92,7 @@ const productSchema = new mongoose.Schema(
 productSchema.index({ name: 1 });
 productSchema.index({ category: 1 });
 productSchema.index({ supplierId: 1 });
+productSchema.index({ warehouseId: 1 });
 productSchema.index({ expiryDate: 1 });
 productSchema.index({ batchNumber: 1 });
 productSchema.index({ barcode: 1 });
