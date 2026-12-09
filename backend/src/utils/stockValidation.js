@@ -8,4 +8,8 @@ function validateStockAdjustment(targetQuantity, reservedQuantity = 0) {
   return null;
 }
 
-module.exports = { validateStockAdjustment };
+function getAvailableQuantity(quantity, reservedQuantity = 0) {
+  return Math.max(0, Number(quantity || 0) - Number(reservedQuantity || 0));
+}
+
+module.exports = { validateStockAdjustment, getAvailableQuantity };

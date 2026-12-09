@@ -3,7 +3,7 @@ const Product = require('../models/Product');
 const StockTransaction = require('../models/StockTransaction');
 const { recordAudit } = require('../utils/auditHelper');
 const { triggerLowStockAlertIfNeeded } = require('../utils/notificationHelper');
-const { validateStockAdjustment } = require('../utils/stockValidation');
+const { validateStockAdjustment, getAvailableQuantity } = require('../utils/stockValidation');
 
 /**
  * @desc    Increase product stock (Stock In)
@@ -245,7 +245,15 @@ async function stockOut(req, res, next) {
     }
 
     const product = await Product.findOneAndUpdate(
-      { _id: productId, quantity: { $gte: qty } },
+      {
+        _id: productId,
+        $expr: {
+          $gte: [
+            { $subtract: ['$quantity', { $ifNull: ['$reservedQuantity', 0] }] },
+            qty,
+          ],
+        },
+      },
       { $inc: { quantity: -qty } },
       { new: true }
     );
@@ -259,7 +267,7 @@ async function stockOut(req, res, next) {
       }
       return res.status(400).json({
         success: false,
-        message: `Insufficient stock available (current: ${exists.quantity})`,
+        message: `Insufficient unreserved stock available (available: ${getAvailableQuantity(exists.quantity, exists.reservedQuantity)})`,
       });
     }
 
