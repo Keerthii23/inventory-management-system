@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard' },
@@ -19,11 +20,16 @@ const NAV_ITEMS = [
   { to: '/reports', label: 'Reports' },
   { to: '/notifications', label: 'Notifications' },
   { to: '/audit-logs', label: 'Audit Logs' },
-  { to: '/users', label: 'Users' },
-  { to: '/settings', label: 'Settings' },
+  { to: '/users', label: 'Users', adminOnly: true },
+  { to: '/settings', label: 'Settings', adminOnly: true },
 ]
 
 function Sidebar({ isOpen, onClose }) {
+  const { user } = useAuth()
+  const visibleItems = NAV_ITEMS.filter(
+    (item) => !item.adminOnly || user?.role === 'admin'
+  )
+
   return (
     <>
       <div
@@ -44,7 +50,7 @@ function Sidebar({ isOpen, onClose }) {
           </button>
         </div>
         <nav className="sidebar-nav">
-          {NAV_ITEMS.map((item) => (
+          {visibleItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
