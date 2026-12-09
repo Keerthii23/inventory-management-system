@@ -13,6 +13,7 @@ const { createRateLimiter } = require('../src/middleware/securityMiddleware');
 const { buildGoodsReceiptPlan } = require('../src/utils/goodsReceiptUtils');
 const { validateWarehouseTransfer } = require('../src/utils/warehouseTransferValidation');
 const { getReservationTransitionError } = require('../src/utils/reservationTransitions');
+const { aggregateCustomerOrderItems, getCustomerOrderTransitionError } = require('../src/utils/customerOrderUtils');
 const Reservation = require('../src/models/Reservation');
 const StockTransfer = require('../src/models/StockTransfer');
 const GoodsReceipt = require('../src/models/GoodsReceipt');
@@ -21,6 +22,25 @@ const CustomerOrder = require('../src/models/CustomerOrder');
 const AuditLog = require('../src/models/AuditLog');
 const { getAllowedOrigins, isOriginAllowed, validateRuntimeConfig } = require('../src/utils/runtimeConfig');
 const { validateStockAdjustment, getAvailableQuantity } = require('../src/utils/stockValidation');
+
+test('customer order items aggregate duplicate product quantities safely', () => {
+  const items = aggregateCustomerOrderItems([
+    { product: 'product-1', quantity: 2 },
+    { product: 'product-1', quantity: 3 },
+    { product: 'product-2', quantity: 1 },
+  ]);
+  assert.equal(items.length, 2);
+  assert.equal(items[0].quantity, 5);
+});
+
+test('customer order transition helper rejects missing and non-pending orders', () => {
+  assert.equal(getCustomerOrderTransitionError(null).statusCode, 404);
+  assert.equal(
+    getCustomerOrderTransitionError({ status: 'FULFILLED' }).statusCode,
+    409
+  );
+  assert.equal(getCustomerOrderTransitionError({ status: 'PENDING' }), null);
+});
 
 test('operational MongoDB models declare indexes for common list and lookup queries', () => {
   const hasIndex = (schema, expected) =>
