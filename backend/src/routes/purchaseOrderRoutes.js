@@ -10,7 +10,10 @@ const {
   getReorderSuggestions,
 } = require('../controllers/purchaseOrderController');
 
+const { protect } = require('../middleware/authMiddleware');
+
 const router = express.Router();
+router.use(protect);
 
 router.route('/').get(getPurchaseOrders).post(createPurchaseOrder);
 router.get('/goods-receipts', getGoodsReceipts);
