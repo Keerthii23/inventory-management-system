@@ -7,6 +7,7 @@ const categoryRoutes = require('./routes/categoryRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const productRoutes = require('./routes/productRoutes');
 const purchaseOrderRoutes = require('./routes/purchaseOrderRoutes');
+const reportRoutes = require('./routes/reportRoutes');
 const stockRoutes = require('./routes/stockRoutes');
 const supplierRoutes = require('./routes/supplierRoutes');
 
@@ -29,6 +30,7 @@ app.use('/api/categories', categoryRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/purchase-orders', purchaseOrderRoutes);
+app.use('/api/reports', reportRoutes);
 app.use('/api/stock', stockRoutes);
 app.use('/api/suppliers', supplierRoutes);
 
