@@ -6,6 +6,7 @@ import {
   getStockMovementReport,
   getSupplierPerformanceReport,
 } from '../services/reportService'
+import { formatCurrency } from '../utils/formatCurrency'
 
 function Reports() {
   const [analytics, setAnalytics] = useState(null)
@@ -124,7 +125,7 @@ function Reports() {
             <div className="card">
               <p className="stat-label">Inventory Value</p>
               <p className="stat-value">
-                ${Number(analytics.totalValue || 0).toFixed(2)}
+                {formatCurrency(analytics.totalValue || 0)}
               </p>
             </div>
             <div className="card">

@@ -9,6 +9,7 @@ import {
 } from '../services/productService'
 import { getSuppliers } from '../services/supplierService'
 import { getWarehouses } from '../services/warehouseService'
+import { formatCurrency } from '../utils/formatCurrency'
 
 function getStockStatus(quantity, reorderLevel) {
   if (quantity <= 0) {
@@ -462,7 +463,7 @@ function Products() {
                       <td className="table-muted">
                         {product.supplier || '—'}
                       </td>
-                      <td>${Number(product.price).toFixed(2)}</td>
+                      <td>{formatCurrency(product.price)}</td>
                       <td>
                         {product.quantity} {product.unit || 'pcs'}
                       </td>
