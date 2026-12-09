@@ -11,6 +11,15 @@ export async function getWarehouses() {
   return data
 }
 
+export async function getWarehouseInventory(id) {
+  const response = await fetch(`${API_BASE_URL}/api/warehouses/${id}/inventory`)
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to fetch warehouse inventory')
+  }
+  return data
+}
+
 export async function createWarehouse(payload) {
   const response = await fetch(`${API_BASE_URL}/api/warehouses`, {
     method: 'POST',
