@@ -17,6 +17,16 @@ const stockTransferSchema = new mongoose.Schema(
       required: [true, 'Destination location is required'],
       trim: true,
     },
+    fromWarehouse: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Warehouse',
+      default: null,
+    },
+    toWarehouse: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Warehouse',
+      default: null,
+    },
     quantity: {
       type: Number,
       required: [true, 'Quantity is required'],

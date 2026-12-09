@@ -4,12 +4,16 @@ import {
   createStockTransfer,
   getStockTransfers,
 } from '../services/stockTransferService'
+import { getWarehouses } from '../services/warehouseService'
 
 function StockTransfers() {
   const [transfers, setTransfers] = useState([])
   const [products, setProducts] = useState([])
+  const [warehouses, setWarehouses] = useState([])
   const [formData, setFormData] = useState({
     productId: '',
+    fromWarehouseId: '',
+    toWarehouseId: '',
     fromLocation: '',
     toLocation: '',
     quantity: '',
@@ -22,11 +26,16 @@ function StockTransfers() {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([getStockTransfers(), getProducts()])
-      .then(([trRes, prodRes]) => {
+    Promise.all([
+      getStockTransfers(),
+      getProducts(),
+      getWarehouses().catch(() => ({ data: [] })),
+    ])
+      .then(([trRes, prodRes, whRes]) => {
         if (cancelled) return
         setTransfers(trRes.data || [])
         setProducts(prodRes.data || [])
+        setWarehouses(whRes.data || [])
       })
       .catch((err) => {
         if (!cancelled) setError(err.message || 'Unable to load transfers')
@@ -53,8 +62,11 @@ function StockTransfers() {
       setError('Please select a product')
       return
     }
-    if (!formData.fromLocation.trim() || !formData.toLocation.trim()) {
-      setError('Source and destination locations are required')
+    if (
+      (!formData.fromWarehouseId && !formData.fromLocation.trim()) ||
+      (!formData.toWarehouseId && !formData.toLocation.trim())
+    ) {
+      setError('Source and destination locations or warehouses are required')
       return
     }
     if (Number(formData.quantity) < 1) {
@@ -68,6 +80,8 @@ function StockTransfers() {
     try {
       const res = await createStockTransfer({
         productId: formData.productId,
+        fromWarehouseId: formData.fromWarehouseId || null,
+        toWarehouseId: formData.toWarehouseId || null,
         fromLocation: formData.fromLocation.trim(),
         toLocation: formData.toLocation.trim(),
         quantity: Number(formData.quantity),
@@ -77,6 +91,8 @@ function StockTransfers() {
       setSuccess(res.message || 'Stock transfer recorded')
       setFormData({
         productId: '',
+        fromWarehouseId: '',
+        toWarehouseId: '',
         fromLocation: '',
         toLocation: '',
         quantity: '',
@@ -138,9 +154,52 @@ function StockTransfers() {
                 </select>
               </div>
 
+              {warehouses.length > 0 && (
+                <>
+                  <div className="form-group">
+                    <label htmlFor="fromWarehouseId" className="form-label">
+                      From Warehouse
+                    </label>
+                    <select
+                      id="fromWarehouseId"
+                      name="fromWarehouseId"
+                      className="select"
+                      value={formData.fromWarehouseId}
+                      onChange={handleChange}
+                    >
+                      <option value="">Custom location below</option>
+                      {warehouses.map((w) => (
+                        <option key={w._id} value={w._id}>
+                          {w.name} ({w.code})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="toWarehouseId" className="form-label">
+                      To Warehouse
+                    </label>
+                    <select
+                      id="toWarehouseId"
+                      name="toWarehouseId"
+                      className="select"
+                      value={formData.toWarehouseId}
+                      onChange={handleChange}
+                    >
+                      <option value="">Custom location below</option>
+                      {warehouses.map((w) => (
+                        <option key={w._id} value={w._id}>
+                          {w.name} ({w.code})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </>
+              )}
+
               <div className="form-group">
                 <label htmlFor="fromLocation" className="form-label">
-                  From Location *
+                  From Location
                 </label>
                 <input
                   id="fromLocation"

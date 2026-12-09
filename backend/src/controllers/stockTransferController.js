@@ -1,7 +1,8 @@
-const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const StockTransaction = require('../models/StockTransaction');
 const StockTransfer = require('../models/StockTransfer');
+const Warehouse = require('../models/Warehouse');
+const { isValidObjectId } = require('../utils/validators');
 
 /**
  * @desc    Get all stock transfers
@@ -28,17 +29,47 @@ async function getStockTransfers(req, res, next) {
  */
 async function createStockTransfer(req, res, next) {
   try {
-    const { productId, fromLocation, toLocation, quantity, notes } = req.body;
+    const {
+      productId,
+      fromLocation,
+      toLocation,
+      fromWarehouseId,
+      toWarehouseId,
+      quantity,
+      notes,
+    } = req.body;
 
-    if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
+    if (!isValidObjectId(productId)) {
       return res.status(400).json({
         success: false,
         message: 'Valid product ID is required',
       });
     }
 
-    const from = fromLocation ? String(fromLocation).trim() : '';
-    const to = toLocation ? String(toLocation).trim() : '';
+    let from = fromLocation ? String(fromLocation).trim() : '';
+    let to = toLocation ? String(toLocation).trim() : '';
+
+    if (fromWarehouseId) {
+      if (!isValidObjectId(fromWarehouseId)) {
+        return res.status(400).json({ success: false, message: 'Invalid source warehouse ID' });
+      }
+      const fromWh = await Warehouse.findById(fromWarehouseId);
+      if (!fromWh) {
+        return res.status(404).json({ success: false, message: 'Source warehouse not found' });
+      }
+      from = `${fromWh.name} (${fromWh.code})`;
+    }
+
+    if (toWarehouseId) {
+      if (!isValidObjectId(toWarehouseId)) {
+        return res.status(400).json({ success: false, message: 'Invalid destination warehouse ID' });
+      }
+      const toWh = await Warehouse.findById(toWarehouseId);
+      if (!toWh) {
+        return res.status(404).json({ success: false, message: 'Destination warehouse not found' });
+      }
+      to = `${toWh.name} (${toWh.code})`;
+    }
     if (!from || !to) {
       return res.status(400).json({
         success: false,
@@ -79,10 +110,17 @@ async function createStockTransfer(req, res, next) {
       product: product._id,
       fromLocation: from,
       toLocation: to,
+      fromWarehouse: fromWarehouseId || null,
+      toWarehouse: toWarehouseId || null,
       quantity: qty,
       status: 'COMPLETED',
       notes: notes ? String(notes).trim() : '',
     });
+
+    if (toWarehouseId) {
+      product.warehouseId = toWarehouseId;
+      await product.save();
+    }
 
     await StockTransaction.create({
       product: product._id,
