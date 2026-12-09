@@ -2,7 +2,15 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
 function ProtectedRoute({ children, requiredRole }) {
-  const { user, token } = useAuth()
+  const { user, token, isLoading } = useAuth()
+
+  if (isLoading) {
+    return (
+      <section className="card" role="status" aria-live="polite">
+        <p className="page-subtitle">Verifying your session...</p>
+      </section>
+    )
+  }
 
   if (!token || !user) {
     return <Navigate to="/login" replace />
