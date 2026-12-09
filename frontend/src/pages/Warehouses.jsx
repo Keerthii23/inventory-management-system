@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   createWarehouse,
   deleteWarehouse,
@@ -269,6 +270,12 @@ function Warehouses() {
                       <td className="table-muted">{w.location || '—'}</td>
                       <td>
                         <div className="table-actions">
+                          <Link
+                            to={`/warehouses/${w._id}`}
+                            className="card-link"
+                          >
+                            View
+                          </Link>
                           <button
                             type="button"
                             className="card-link"

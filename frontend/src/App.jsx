@@ -29,6 +29,7 @@ import SupplierDetails from './pages/SupplierDetails'
 import Suppliers from './pages/Suppliers'
 import TransactionHistory from './pages/TransactionHistory'
 import Users from './pages/Users'
+import WarehouseDetails from './pages/WarehouseDetails'
 import Warehouses from './pages/Warehouses'
 
 function App() {
@@ -56,6 +57,7 @@ function App() {
           <Route path="/suppliers" element={<Suppliers />} />
           <Route path="/suppliers/:id" element={<SupplierDetails />} />
           <Route path="/warehouses" element={<Warehouses />} />
+          <Route path="/warehouses/:id" element={<WarehouseDetails />} />
           <Route path="/purchase-orders" element={<PurchaseOrders />} />
           <Route path="/customer-orders" element={<CustomerOrders />} />
           <Route path="/goods-receiving" element={<GoodsReceiving />} />
