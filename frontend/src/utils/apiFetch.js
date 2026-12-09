@@ -1,4 +1,4 @@
-export function apiFetch(url, options = {}) {
+export async function apiFetch(url, options = {}) {
   const token = localStorage.getItem('ims_token')
   const headers = new Headers(options.headers || {})
 
@@ -6,5 +6,11 @@ export function apiFetch(url, options = {}) {
     headers.set('Authorization', `Bearer ${token}`)
   }
 
-  return fetch(url, { ...options, headers })
+  const response = await fetch(url, { ...options, headers })
+
+  if (response.status === 401 && typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('ims:unauthorized'))
+  }
+
+  return response
 }
