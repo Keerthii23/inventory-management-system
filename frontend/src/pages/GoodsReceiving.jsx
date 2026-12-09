@@ -22,7 +22,10 @@ function GoodsReceiving() {
       .then(([poRes, recRes]) => {
         if (cancelled) return
         const receivable = (poRes.data || []).filter(
-          (o) => o.status === 'PENDING' || o.status === 'ORDERED'
+          (o) =>
+            o.status === 'PENDING' ||
+            o.status === 'ORDERED' ||
+            o.status === 'PARTIAL'
         )
         setOpenOrders(receivable)
         setReceipts(recRes.data || [])

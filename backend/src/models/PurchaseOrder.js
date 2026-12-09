@@ -17,6 +17,11 @@ const purchaseOrderItemSchema = new mongoose.Schema(
       required: [true, 'Unit cost is required'],
       min: [0, 'Unit cost cannot be negative'],
     },
+    receivedQuantity: {
+      type: Number,
+      min: [0, 'Received quantity cannot be negative'],
+      default: 0,
+    },
   },
   { _id: false }
 );
@@ -43,7 +48,7 @@ const purchaseOrderSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['PENDING', 'ORDERED', 'RECEIVED', 'CANCELLED'],
+      enum: ['PENDING', 'ORDERED', 'PARTIAL', 'RECEIVED', 'CANCELLED'],
       default: 'PENDING',
     },
     orderDate: {
