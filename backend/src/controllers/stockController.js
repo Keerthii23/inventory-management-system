@@ -26,7 +26,11 @@ async function stockIn(req, res, next) {
       });
     }
 
-    const product = await Product.findById(productId);
+    const product = await Product.findByIdAndUpdate(
+      productId,
+      { $inc: { quantity: qty } },
+      { new: true }
+    );
     if (!product) {
       return res.status(404).json({
         success: false,
@@ -34,9 +38,7 @@ async function stockIn(req, res, next) {
       });
     }
 
-    const previousQuantity = product.quantity;
-    product.quantity += qty;
-    await product.save();
+    const previousQuantity = product.quantity - qty;
 
     const transaction = await StockTransaction.create({
       product: product._id,
@@ -214,24 +216,26 @@ async function stockOut(req, res, next) {
       });
     }
 
-    const product = await Product.findById(productId);
+    const product = await Product.findOneAndUpdate(
+      { _id: productId, quantity: { $gte: qty } },
+      { $inc: { quantity: -qty } },
+      { new: true }
+    );
     if (!product) {
-      return res.status(404).json({
-        success: false,
-        message: 'Product not found',
-      });
-    }
-
-    if (product.quantity < qty) {
+      const exists = await Product.findById(productId);
+      if (!exists) {
+        return res.status(404).json({
+          success: false,
+          message: 'Product not found',
+        });
+      }
       return res.status(400).json({
         success: false,
-        message: `Insufficient stock available (current: ${product.quantity})`,
+        message: `Insufficient stock available (current: ${exists.quantity})`,
       });
     }
 
-    const previousQuantity = product.quantity;
-    product.quantity -= qty;
-    await product.save();
+    const previousQuantity = product.quantity + qty;
 
     const transaction = await StockTransaction.create({
       product: product._id,
