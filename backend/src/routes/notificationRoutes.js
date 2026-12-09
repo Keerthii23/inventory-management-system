@@ -6,7 +6,10 @@ const {
   markAllRead,
 } = require('../controllers/notificationController');
 
+const { protect } = require('../middleware/authMiddleware');
+
 const router = express.Router();
+router.use(protect);
 
 router.get('/', getNotifications);
 router.post('/sync', syncAlerts);
