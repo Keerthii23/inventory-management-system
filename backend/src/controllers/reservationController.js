@@ -45,24 +45,33 @@ async function createReservation(req, res, next) {
       });
     }
 
-    const product = await Product.findById(productId);
+    const product = await Product.findOneAndUpdate(
+      {
+        _id: productId,
+        $expr: {
+          $gte: [
+            { $subtract: ['$quantity', { $ifNull: ['$reservedQuantity', 0] }] },
+            qty,
+          ],
+        },
+      },
+      { $inc: { reservedQuantity: qty } },
+      { new: true }
+    );
     if (!product) {
-      return res.status(404).json({
-        success: false,
-        message: 'Product not found',
-      });
-    }
-
-    const available = product.quantity - (product.reservedQuantity || 0);
-    if (available < qty) {
+      const exists = await Product.findById(productId);
+      if (!exists) {
+        return res.status(404).json({
+          success: false,
+          message: 'Product not found',
+        });
+      }
+      const available = exists.quantity - (exists.reservedQuantity || 0);
       return res.status(400).json({
         success: false,
         message: `Insufficient unreserved stock (available: ${available})`,
       });
     }
-
-    product.reservedQuantity = (product.reservedQuantity || 0) + qty;
-    await product.save();
 
     const reservation = await Reservation.create({
       product: product._id,
