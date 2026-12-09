@@ -317,6 +317,7 @@ function Products() {
                 <tr>
                   <th>Name</th>
                   <th>SKU</th>
+                  <th>Batch / Lot</th>
                   <th>Category</th>
                   <th>Supplier</th>
                   <th>Price</th>
@@ -336,6 +337,11 @@ function Products() {
                     <tr key={product._id}>
                       <td className="table-primary">{product.name}</td>
                       <td className="table-muted">{product.sku}</td>
+                      <td className="table-muted">
+                        {product.batchNumber || product.lotNumber
+                          ? `${product.batchNumber || '—'} / ${product.lotNumber || '—'}`
+                          : '—'}
+                      </td>
                       <td>{product.category}</td>
                       <td className="table-muted">
                         {product.supplier || '—'}

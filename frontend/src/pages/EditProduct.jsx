@@ -18,6 +18,8 @@ function EditProduct() {
     reorderLevel: '10',
     unit: 'pcs',
     expiryDate: '',
+    batchNumber: '',
+    lotNumber: '',
   })
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -45,6 +47,8 @@ function EditProduct() {
             p.reorderLevel !== undefined ? String(p.reorderLevel) : '10',
           unit: p.unit || 'pcs',
           expiryDate: p.expiryDate ? p.expiryDate.slice(0, 10) : '',
+          batchNumber: p.batchNumber || '',
+          lotNumber: p.lotNumber || '',
         })
       })
       .catch((err) => {
@@ -121,6 +125,8 @@ function EditProduct() {
           formData.reorderLevel === '' ? 10 : Number(formData.reorderLevel),
         unit: formData.unit.trim() || 'pcs',
         expiryDate: formData.expiryDate || null,
+        batchNumber: formData.batchNumber.trim(),
+        lotNumber: formData.lotNumber.trim(),
       }
 
       const result = await updateProduct(id, payload)
@@ -332,6 +338,34 @@ function EditProduct() {
                   type="date"
                   className="input"
                   value={formData.expiryDate}
+                  onChange={handleChange}
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="batchNumber" className="form-label">
+                  Batch Number
+                </label>
+                <input
+                  id="batchNumber"
+                  name="batchNumber"
+                  type="text"
+                  className="input"
+                  value={formData.batchNumber}
+                  onChange={handleChange}
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="lotNumber" className="form-label">
+                  Lot Number
+                </label>
+                <input
+                  id="lotNumber"
+                  name="lotNumber"
+                  type="text"
+                  className="input"
+                  value={formData.lotNumber}
                   onChange={handleChange}
                 />
               </div>
