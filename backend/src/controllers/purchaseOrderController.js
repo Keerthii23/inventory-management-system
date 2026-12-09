@@ -262,7 +262,42 @@ module.exports = {
   cancelPurchaseOrder,
   createGoodsReceipt,
   getGoodsReceipts,
+  getReorderSuggestions,
 };
+
+/**
+ * @desc    Get low-stock reorder suggestions
+ * @route   GET /api/purchase-orders/reorder-suggestions
+ */
+async function getReorderSuggestions(req, res, next) {
+  try {
+    const lowStock = await Product.find({
+      $expr: { $lte: ['$quantity', '$reorderLevel'] },
+    })
+      .sort({ quantity: 1 })
+      .lean();
+
+    const suggestions = lowStock.map((p) => ({
+      _id: p._id,
+      name: p.name,
+      sku: p.sku,
+      quantity: p.quantity,
+      reorderLevel: p.reorderLevel ?? 10,
+      supplierId: p.supplierId || '',
+      supplier: p.supplier || '',
+      unitCost: p.price || 0,
+      suggestedQuantity: Math.max(10, (p.reorderLevel ?? 10) * 2 - p.quantity),
+    }));
+
+    return res.status(200).json({
+      success: true,
+      count: suggestions.length,
+      data: suggestions,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
 
 /**
  * @desc    Create a goods receipt for a purchase order and update stock

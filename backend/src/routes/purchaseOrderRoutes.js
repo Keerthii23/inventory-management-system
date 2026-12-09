@@ -7,12 +7,14 @@ const {
   cancelPurchaseOrder,
   createGoodsReceipt,
   getGoodsReceipts,
+  getReorderSuggestions,
 } = require('../controllers/purchaseOrderController');
 
 const router = express.Router();
 
 router.route('/').get(getPurchaseOrders).post(createPurchaseOrder);
 router.get('/goods-receipts', getGoodsReceipts);
+router.get('/reorder-suggestions', getReorderSuggestions);
 router.post('/:id/order', markPurchaseOrderOrdered);
 router.post('/:id/receive', receivePurchaseOrder);
 router.post('/:id/goods-receipt', createGoodsReceipt);

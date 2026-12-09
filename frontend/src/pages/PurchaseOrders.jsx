@@ -4,6 +4,7 @@ import {
   cancelPurchaseOrder,
   createPurchaseOrder,
   getPurchaseOrders,
+  getReorderSuggestions,
   markPurchaseOrderOrdered,
   receivePurchaseOrder,
 } from '../services/purchaseOrderService'
@@ -20,6 +21,7 @@ function PurchaseOrders() {
   const [statusFilter, setStatusFilter] = useState('')
   const [suppliers, setSuppliers] = useState([])
   const [products, setProducts] = useState([])
+  const [suggestions, setSuggestions] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
 
@@ -40,12 +42,18 @@ function PurchaseOrders() {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([getPurchaseOrders(), getSuppliers(), getProducts()])
-      .then(([poRes, supRes, prodRes]) => {
+    Promise.all([
+      getPurchaseOrders(),
+      getSuppliers(),
+      getProducts(),
+      getReorderSuggestions().catch(() => ({ data: [] })),
+    ])
+      .then(([poRes, supRes, prodRes, sugRes]) => {
         if (cancelled) return
         setOrders(poRes.data || [])
         setSuppliers(supRes.data || [])
         setProducts(prodRes.data || [])
+        setSuggestions(sugRes.data || [])
       })
       .catch((err) => {
         if (!cancelled) {
@@ -184,6 +192,17 @@ function PurchaseOrders() {
     } finally {
       setBusyId(null)
     }
+  }
+
+  function applySuggestion(s) {
+    setFormData((prev) => ({
+      ...prev,
+      orderNumber: prev.orderNumber || `PO-${Date.now().toString().slice(-6)}`,
+      supplier: s.supplierId || prev.supplier,
+      product: s._id,
+      quantity: String(s.suggestedQuantity),
+      unitCost: String(s.unitCost || 0),
+    }))
   }
 
   return (
@@ -476,6 +495,50 @@ function PurchaseOrders() {
           )}
         </div>
       </div>
+
+      {suggestions.length > 0 && (
+        <div className="card no-print" style={{ marginTop: '24px' }}>
+          <div className="card-header">
+            <h2 className="card-title">Low-Stock Reorder Suggestions</h2>
+            <span className="card-meta">{suggestions.length} items</span>
+          </div>
+          <div className="table-responsive">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Current</th>
+                  <th>Reorder Level</th>
+                  <th>Suggested Qty</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {suggestions.map((s) => (
+                  <tr key={s._id}>
+                    <td className="table-primary">
+                      {s.name} ({s.sku})
+                    </td>
+                    <td>{s.quantity}</td>
+                    <td>{s.reorderLevel}</td>
+                    <td>{s.suggestedQuantity}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="card-link"
+                        style={{ background: 'none', border: 'none' }}
+                        onClick={() => applySuggestion(s)}
+                      >
+                        Prepare PO
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </section>
   )
 }

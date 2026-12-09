@@ -70,6 +70,17 @@ export async function getGoodsReceipts() {
   return data
 }
 
+export async function getReorderSuggestions() {
+  const response = await fetch(
+    `${API_BASE_URL}/api/purchase-orders/reorder-suggestions`
+  )
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to fetch reorder suggestions')
+  }
+  return data
+}
+
 export async function createGoodsReceipt(orderId, payload) {
   const response = await fetch(
     `${API_BASE_URL}/api/purchase-orders/${orderId}/goods-receipt`,
