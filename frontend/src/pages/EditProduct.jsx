@@ -21,6 +21,7 @@ function EditProduct() {
     batchNumber: '',
     lotNumber: '',
     barcode: '',
+    imageUrl: '',
   })
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -51,6 +52,7 @@ function EditProduct() {
           batchNumber: p.batchNumber || '',
           lotNumber: p.lotNumber || '',
           barcode: p.barcode || '',
+          imageUrl: p.imageUrl || '',
         })
       })
       .catch((err) => {
@@ -130,6 +132,7 @@ function EditProduct() {
         batchNumber: formData.batchNumber.trim(),
         lotNumber: formData.lotNumber.trim(),
         barcode: formData.barcode.trim(),
+        imageUrl: formData.imageUrl.trim(),
       }
 
       const result = await updateProduct(id, payload)
@@ -385,6 +388,33 @@ function EditProduct() {
                   value={formData.barcode}
                   onChange={handleChange}
                 />
+              </div>
+
+              <div className="form-group form-group-full">
+                <label htmlFor="imageUrl" className="form-label">
+                  Product Image URL
+                </label>
+                <input
+                  id="imageUrl"
+                  name="imageUrl"
+                  type="url"
+                  className="input"
+                  value={formData.imageUrl}
+                  onChange={handleChange}
+                />
+                {formData.imageUrl.trim() && (
+                  <img
+                    src={formData.imageUrl.trim()}
+                    alt="Product preview"
+                    style={{
+                      marginTop: '8px',
+                      maxWidth: '96px',
+                      maxHeight: '96px',
+                      borderRadius: '6px',
+                      objectFit: 'cover',
+                    }}
+                  />
+                )}
               </div>
 
               <div className="form-group form-group-full">

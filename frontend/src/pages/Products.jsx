@@ -335,7 +335,23 @@ function Products() {
                   )
                   return (
                     <tr key={product._id}>
-                      <td className="table-primary">{product.name}</td>
+                      <td className="table-primary">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          {product.imageUrl && (
+                            <img
+                              src={product.imageUrl}
+                              alt={product.name}
+                              style={{
+                                width: '32px',
+                                height: '32px',
+                                borderRadius: '4px',
+                                objectFit: 'cover',
+                              }}
+                            />
+                          )}
+                          <span>{product.name}</span>
+                        </div>
+                      </td>
                       <td className="table-muted">{product.sku}</td>
                       <td className="table-muted">
                         {product.batchNumber || product.lotNumber
