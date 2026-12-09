@@ -7,6 +7,7 @@ import Dashboard from './pages/Dashboard'
 import EditProduct from './pages/EditProduct'
 import GoodsReceiving from './pages/GoodsReceiving'
 import Login from './pages/Login'
+import Notifications from './pages/Notifications'
 import Products from './pages/Products'
 import PurchaseOrders from './pages/PurchaseOrders'
 import Register from './pages/Register'
@@ -48,6 +49,7 @@ function App() {
           <Route path="/purchase-orders" element={<PurchaseOrders />} />
           <Route path="/goods-receiving" element={<GoodsReceiving />} />
           <Route path="/reports" element={<Reports />} />
+          <Route path="/notifications" element={<Notifications />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
