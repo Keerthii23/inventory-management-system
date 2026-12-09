@@ -6,7 +6,11 @@ function securityHeaders(req, res, next) {
   next();
 }
 
-function createRateLimiter({ windowMs = 60 * 1000, max = 60 } = {}) {
+function createRateLimiter({
+  windowMs = 60 * 1000,
+  max = 60,
+  maxTrackedIps = 10000,
+} = {}) {
   const hits = new Map();
 
   return (req, res, next) => {
@@ -15,6 +19,21 @@ function createRateLimiter({ windowMs = 60 * 1000, max = 60 } = {}) {
     const record = hits.get(key);
 
     if (!record || now > record.resetAt) {
+      if (!record && hits.size >= maxTrackedIps) {
+        for (const [ip, entry] of hits) {
+          if (now > entry.resetAt) hits.delete(ip);
+        }
+        if (hits.size >= maxTrackedIps) {
+          if (typeof res.setHeader === 'function') {
+            res.setHeader('Retry-After', String(Math.ceil(windowMs / 1000)));
+          }
+          return res.status(503).json({
+            success: false,
+            message: 'Rate limiter capacity reached; retry after the current window expires.',
+          });
+        }
+      }
+
       hits.set(key, { count: 1, resetAt: now + windowMs });
       return next();
     }
