@@ -321,6 +321,7 @@ function Products() {
                   <th>Supplier</th>
                   <th>Price</th>
                   <th>Quantity</th>
+                  <th>Expiry</th>
                   <th>Status</th>
                   <th>Actions</th>
                 </tr>
@@ -342,6 +343,11 @@ function Products() {
                       <td>${Number(product.price).toFixed(2)}</td>
                       <td>
                         {product.quantity} {product.unit || 'pcs'}
+                      </td>
+                      <td className="table-muted">
+                        {product.expiryDate
+                          ? new Date(product.expiryDate).toLocaleDateString()
+                          : '—'}
                       </td>
                       <td>
                         <span className={`status-badge ${status.className}`}>

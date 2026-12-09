@@ -13,6 +13,7 @@ const INITIAL_FORM_STATE = {
   quantity: '',
   reorderLevel: '10',
   unit: 'pcs',
+  expiryDate: '',
 }
 
 function AddProduct() {
@@ -104,6 +105,7 @@ function AddProduct() {
         reorderLevel:
           formData.reorderLevel === '' ? 10 : Number(formData.reorderLevel),
         unit: formData.unit.trim() || 'pcs',
+        expiryDate: formData.expiryDate || null,
       }
 
       const result = await addProduct(payload)
@@ -293,6 +295,20 @@ function AddProduct() {
                 className="input"
                 placeholder="pcs"
                 value={formData.unit}
+                onChange={handleChange}
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="expiryDate" className="form-label">
+                Expiry Date
+              </label>
+              <input
+                id="expiryDate"
+                name="expiryDate"
+                type="date"
+                className="input"
+                value={formData.expiryDate}
                 onChange={handleChange}
               />
             </div>
