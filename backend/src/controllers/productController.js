@@ -1,5 +1,6 @@
 const Product = require('../models/Product');
 const Supplier = require('../models/Supplier');
+const { recordAudit } = require('../utils/auditHelper');
 const { escapeRegex, isValidObjectId } = require('../utils/validators');
 
 async function resolveSupplierFields(body) {
@@ -162,6 +163,13 @@ async function createProduct(req, res, next) {
       ...req.body,
       ...supplierFields,
     });
+    await recordAudit({
+      action: 'CREATE_PRODUCT',
+      entityType: 'Product',
+      entityId: product._id,
+      details: `Created product ${product.name} (${product.sku})`,
+      req,
+    });
     return res.status(201).json({
       success: true,
       message: 'Product created successfully',
@@ -223,6 +231,14 @@ async function updateProduct(req, res, next) {
       });
     }
 
+    await recordAudit({
+      action: 'UPDATE_PRODUCT',
+      entityType: 'Product',
+      entityId: product._id,
+      details: `Updated product ${product.name} (${product.sku})`,
+      req,
+    });
+
     return res.status(200).json({
       success: true,
       message: 'Product updated successfully',
@@ -274,6 +290,14 @@ async function deleteProduct(req, res, next) {
         message: 'Product not found',
       });
     }
+
+    await recordAudit({
+      action: 'DELETE_PRODUCT',
+      entityType: 'Product',
+      entityId: product._id,
+      details: `Deleted product ${product.name} (${product.sku})`,
+      req,
+    });
 
     return res.status(200).json({
       success: true,
