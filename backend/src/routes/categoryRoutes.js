@@ -1,4 +1,5 @@
 const express = require('express');
+const { authorize, protect } = require('../middleware/authMiddleware');
 const {
   getCategories,
   getCategoryById,
@@ -14,6 +15,6 @@ router
   .route('/:id')
   .get(getCategoryById)
   .put(updateCategory)
-  .delete(deleteCategory);
+  .delete(protect, authorize('admin'), deleteCategory);
 
 module.exports = router;

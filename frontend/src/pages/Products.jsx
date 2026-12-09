@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import { getCategories } from '../services/categoryService'
 import { deleteProduct, getProducts } from '../services/productService'
 import { getSuppliers } from '../services/supplierService'
@@ -28,6 +29,8 @@ const INITIAL_FILTERS = {
 }
 
 function Products() {
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin'
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
   const [suppliers, setSuppliers] = useState([])
@@ -409,16 +412,18 @@ function Products() {
                           >
                             Edit
                           </Link>
-                          <button
-                            type="button"
-                            className="btn-link-danger"
-                            onClick={() => handleDelete(product)}
-                            disabled={deletingId === product._id}
-                          >
-                            {deletingId === product._id
-                              ? 'Deleting...'
-                              : 'Delete'}
-                          </button>
+                          {isAdmin && (
+                            <button
+                              type="button"
+                              className="btn-link-danger"
+                              onClick={() => handleDelete(product)}
+                              disabled={deletingId === product._id}
+                            >
+                              {deletingId === product._id
+                                ? 'Deleting...'
+                                : 'Delete'}
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
