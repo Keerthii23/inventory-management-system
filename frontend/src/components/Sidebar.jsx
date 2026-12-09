@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { to: '/stock-adjustment', label: 'Stock Adjustment' },
   { to: '/stock-transfers', label: 'Stock Transfers' },
   { to: '/reservations', label: 'Reservations' },
+  { to: '/returns', label: 'Returns' },
   { to: '/transactions', label: 'Transactions' },
   { to: '/categories', label: 'Categories' },
   { to: '/suppliers', label: 'Suppliers' },
