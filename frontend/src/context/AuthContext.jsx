@@ -21,13 +21,9 @@ export function AuthProvider({ children }) {
   )
 
   useEffect(() => {
-    if (!token) {
-      setIsLoading(false)
-      return undefined
-    }
+    if (!token) return undefined
 
     let active = true
-    setIsLoading(true)
 
     getCurrentUser(token)
       .then((response) => {
@@ -59,6 +55,7 @@ export function AuthProvider({ children }) {
     localStorage.setItem('ims_user', JSON.stringify(nextUser))
     setToken(nextToken)
     setUser(nextUser)
+    setIsLoading(true)
   }
 
   function logout() {
