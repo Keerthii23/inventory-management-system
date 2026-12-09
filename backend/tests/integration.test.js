@@ -311,10 +311,79 @@ test(
       assert.equal(finalOrderProductB.quantity, 4);
       assert.equal(finalOrderProductB.reservedQuantity, 4);
 
+      const reservationToReleaseResponse = await fetch(`${baseUrl}/api/reservations`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          productId: String(orderProductA._id),
+          quantity: 1,
+          reservedFor: 'Release audit test',
+        }),
+      });
+      assert.equal(reservationToReleaseResponse.status, 201);
+      const reservationToReleaseBody = await reservationToReleaseResponse.json();
+      const releaseResponse = await fetch(
+        `${baseUrl}/api/reservations/${reservationToReleaseBody.data._id}/release`,
+        { method: 'POST', headers }
+      );
+      assert.equal(releaseResponse.status, 200);
+
+      const transferResponse = await fetch(`${baseUrl}/api/stock-transfers`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          productId: String(orderProductA._id),
+          fromLocation: 'Aisle A',
+          toLocation: 'Aisle B',
+          quantity: 1,
+        }),
+      });
+      assert.equal(transferResponse.status, 201);
+
+      const blockedSupplierReturn = await fetch(`${baseUrl}/api/returns`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          productId: String(orderProductB._id),
+          type: 'SUPPLIER_RETURN',
+          quantity: 1,
+          reason: 'Reserved stock must remain available',
+        }),
+      });
+      assert.equal(blockedSupplierReturn.status, 400);
+
+      const customerReturn = await fetch(`${baseUrl}/api/returns`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          productId: String(orderProductB._id),
+          type: 'CUSTOMER_RETURN',
+          quantity: 2,
+          reason: 'Customer returned unopened item',
+        }),
+      });
+      assert.equal(customerReturn.status, 201);
+
+      const allowedSupplierReturn = await fetch(`${baseUrl}/api/returns`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          productId: String(orderProductB._id),
+          type: 'SUPPLIER_RETURN',
+          quantity: 2,
+          reason: 'Return excess unreserved stock',
+        }),
+      });
+      assert.equal(allowedSupplierReturn.status, 201);
+
+      const finalReturnProduct = await Product.findById(orderProductB._id);
+      assert.equal(finalReturnProduct.quantity, 4);
+      assert.equal(finalReturnProduct.reservedQuantity, 4);
+
       const auditActions = await AuditLog.find({
-        action: { $in: ['CREATE_CATEGORY', 'CREATE_SUPPLIER', 'CREATE_WAREHOUSE', 'CREATE_PURCHASE_ORDER', 'CREATE_GOODS_RECEIPT', 'RECEIVE_PURCHASE_ORDER'] },
+        action: { $in: ['CREATE_CATEGORY', 'CREATE_SUPPLIER', 'CREATE_WAREHOUSE', 'CREATE_PURCHASE_ORDER', 'CREATE_GOODS_RECEIPT', 'RECEIVE_PURCHASE_ORDER', 'CREATE_RESERVATION', 'RELEASE_RESERVATION', 'FULFILL_RESERVATION', 'CREATE_STOCK_TRANSFER', 'CREATE_RETURN'] },
       }).distinct('action');
-      for (const action of ['CREATE_CATEGORY', 'CREATE_SUPPLIER', 'CREATE_WAREHOUSE', 'CREATE_PURCHASE_ORDER', 'CREATE_GOODS_RECEIPT', 'RECEIVE_PURCHASE_ORDER']) {
+      for (const action of ['CREATE_CATEGORY', 'CREATE_SUPPLIER', 'CREATE_WAREHOUSE', 'CREATE_PURCHASE_ORDER', 'CREATE_GOODS_RECEIPT', 'RECEIVE_PURCHASE_ORDER', 'CREATE_RESERVATION', 'RELEASE_RESERVATION', 'FULFILL_RESERVATION', 'CREATE_STOCK_TRANSFER', 'CREATE_RETURN']) {
         assert.ok(auditActions.includes(action), `Missing audit event: ${action}`);
       }
     } finally {
