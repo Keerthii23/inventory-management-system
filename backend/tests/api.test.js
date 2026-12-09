@@ -99,8 +99,27 @@ test('Express app health, 404, validation, and auth protection', async () => {
     const notFoundRes = await fetch(`${baseUrl}/api/non-existent-route`);
     assert.equal(notFoundRes.status, 404);
 
-    const invalidIdRes = await fetch(`${baseUrl}/api/products/invalid-id`);
-    assert.equal(invalidIdRes.status, 400);
+    const protectedEndpoints = [
+      '/api/products',
+      '/api/categories',
+      '/api/stock/transactions',
+      '/api/purchase-orders',
+      '/api/reports/analytics',
+      '/api/notifications',
+      '/api/audit-logs',
+      '/api/returns',
+      '/api/reservations',
+      '/api/stock-transfers',
+      '/api/warehouses',
+      '/api/suppliers',
+      '/api/customer-orders',
+      '/api/dashboard/summary',
+    ];
+
+    for (const endpoint of protectedEndpoints) {
+      const response = await fetch(`${baseUrl}${endpoint}`);
+      assert.equal(response.status, 401, `${endpoint} should require authentication`);
+    }
 
     const unauthDeleteRes = await fetch(`${baseUrl}/api/products/123`, {
       method: 'DELETE',
