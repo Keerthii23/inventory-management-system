@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const Reservation = require('../models/Reservation');
 const StockTransaction = require('../models/StockTransaction');
+const { getReservationTransitionError } = require('../utils/reservationTransitions');
 
 function isValidObjectId(id) {
   return mongoose.Types.ObjectId.isValid(id);
@@ -100,34 +101,47 @@ async function releaseReservation(req, res, next) {
     if (!isValidObjectId(req.params.id)) {
       return res.status(400).json({ success: false, message: 'Invalid ID' });
     }
-    const reservation = await Reservation.findById(req.params.id);
+
+    const reservation = await Reservation.findOneAndUpdate(
+      { _id: req.params.id, status: 'ACTIVE' },
+      { $set: { status: 'RELEASED' } },
+      { new: true }
+    );
     if (!reservation) {
-      return res.status(404).json({ success: false, message: 'Reservation not found' });
-    }
-    if (reservation.status !== 'ACTIVE') {
-      return res.status(400).json({
+      const current = await Reservation.findById(req.params.id);
+      const conflict = getReservationTransitionError(current, 'released');
+      return res.status(conflict.statusCode).json({
         success: false,
-        message: 'Only active reservations can be released',
+        message: conflict.message,
       });
     }
 
-    const product = await Product.findById(reservation.product);
-    if (product) {
-      product.reservedQuantity = Math.max(
-        0,
-        (product.reservedQuantity || 0) - reservation.quantity
+    const productExists = await Product.exists({ _id: reservation.product });
+    if (productExists) {
+      const product = await Product.findOneAndUpdate(
+        {
+          _id: reservation.product,
+          reservedQuantity: { $gte: reservation.quantity },
+        },
+        { $inc: { reservedQuantity: -reservation.quantity } },
+        { new: true }
       );
-      await product.save();
+      if (!product) {
+        await Reservation.findOneAndUpdate(
+          { _id: reservation._id, status: 'RELEASED' },
+          { $set: { status: 'ACTIVE' } }
+        );
+        return res.status(409).json({
+          success: false,
+          message: 'Reserved stock changed before release. Refresh and try again.',
+        });
+      }
     }
-
-    reservation.status = 'RELEASED';
-    await reservation.save();
 
     const populated = await Reservation.findById(reservation._id).populate(
       'product',
       'name sku quantity reservedQuantity unit'
     );
-
     return res.status(200).json({
       success: true,
       message: 'Reservation released',
@@ -143,48 +157,78 @@ async function fulfillReservation(req, res, next) {
     if (!isValidObjectId(req.params.id)) {
       return res.status(400).json({ success: false, message: 'Invalid ID' });
     }
-    const reservation = await Reservation.findById(req.params.id);
+
+    const reservation = await Reservation.findOneAndUpdate(
+      { _id: req.params.id, status: 'ACTIVE' },
+      { $set: { status: 'FULFILLED' } },
+      { new: true }
+    );
     if (!reservation) {
-      return res.status(404).json({ success: false, message: 'Reservation not found' });
-    }
-    if (reservation.status !== 'ACTIVE') {
-      return res.status(400).json({
+      const current = await Reservation.findById(req.params.id);
+      const conflict = getReservationTransitionError(current, 'fulfilled');
+      return res.status(conflict.statusCode).json({
         success: false,
-        message: 'Only active reservations can be fulfilled',
+        message: conflict.message,
       });
     }
 
-    const product = await Product.findById(reservation.product);
+    const product = await Product.findOneAndUpdate(
+      {
+        _id: reservation.product,
+        quantity: { $gte: reservation.quantity },
+        reservedQuantity: { $gte: reservation.quantity },
+      },
+      {
+        $inc: {
+          quantity: -reservation.quantity,
+          reservedQuantity: -reservation.quantity,
+        },
+      },
+      { new: true }
+    );
+
     if (!product) {
-      return res.status(404).json({ success: false, message: 'Product not found' });
+      const exists = await Product.exists({ _id: reservation.product });
+      await Reservation.findOneAndUpdate(
+        { _id: reservation._id, status: 'FULFILLED' },
+        { $set: { status: 'ACTIVE' } }
+      );
+      return res.status(exists ? 409 : 404).json({
+        success: false,
+        message: exists
+          ? 'Available or reserved stock changed before fulfillment. Refresh and try again.'
+          : 'Product not found',
+      });
     }
 
-    const prevQty = product.quantity;
-    product.quantity = Math.max(0, product.quantity - reservation.quantity);
-    product.reservedQuantity = Math.max(
-      0,
-      (product.reservedQuantity || 0) - reservation.quantity
-    );
-    await product.save();
-
-    await StockTransaction.create({
-      product: product._id,
-      type: 'OUT',
-      quantity: reservation.quantity,
-      previousQuantity: prevQty,
-      newQuantity: product.quantity,
-      reference: reservation.reservedFor,
-      notes: `Fulfilled reservation for ${reservation.reservedFor}`,
-    });
-
-    reservation.status = 'FULFILLED';
-    await reservation.save();
+    try {
+      await StockTransaction.create({
+        product: product._id,
+        type: 'OUT',
+        quantity: reservation.quantity,
+        previousQuantity: product.quantity + reservation.quantity,
+        newQuantity: product.quantity,
+        reference: reservation.reservedFor,
+        notes: `Fulfilled reservation for ${reservation.reservedFor}`,
+      });
+    } catch (error) {
+      await Product.findByIdAndUpdate(product._id, {
+        $inc: {
+          quantity: reservation.quantity,
+          reservedQuantity: reservation.quantity,
+        },
+      });
+      await Reservation.findOneAndUpdate(
+        { _id: reservation._id, status: 'FULFILLED' },
+        { $set: { status: 'ACTIVE' } }
+      );
+      throw error;
+    }
 
     const populated = await Reservation.findById(reservation._id).populate(
       'product',
       'name sku quantity reservedQuantity unit'
     );
-
     return res.status(200).json({
       success: true,
       message: 'Reservation fulfilled',
