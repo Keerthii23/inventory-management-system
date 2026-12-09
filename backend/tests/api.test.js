@@ -11,6 +11,21 @@ const {
 } = require('../src/utils/authUtils');
 const { createRateLimiter } = require('../src/middleware/securityMiddleware');
 const { buildGoodsReceiptPlan } = require('../src/utils/goodsReceiptUtils');
+const { validateStockAdjustment } = require('../src/utils/stockValidation');
+
+test('stock adjustment cannot reduce inventory below reserved quantity', () => {
+  assert.match(validateStockAdjustment(4, 5), /cannot be less than reserved stock/);
+});
+
+test('stock adjustment accepts quantities at or above reserved quantity', () => {
+  assert.equal(validateStockAdjustment(5, 5), null);
+  assert.equal(validateStockAdjustment(8, 5), null);
+});
+
+test('stock adjustment rejects negative and non-finite quantities', () => {
+  assert.match(validateStockAdjustment(-1, 0), /0 or greater/);
+  assert.match(validateStockAdjustment(Number.NaN, 0), /0 or greater/);
+});
 
 test('goods receipt planning rejects products outside the purchase order', () => {
   const orderItems = [{ product: '507f1f77bcf86cd799439011', quantity: 10, receivedQuantity: 0 }];
