@@ -3,6 +3,7 @@ const StockTransaction = require('../models/StockTransaction');
 const StockTransfer = require('../models/StockTransfer');
 const Warehouse = require('../models/Warehouse');
 const { isValidObjectId } = require('../utils/validators');
+const { validateWarehouseTransfer } = require('../utils/warehouseTransferValidation');
 
 /**
  * @desc    Get all stock transfers
@@ -106,6 +107,21 @@ async function createStockTransfer(req, res, next) {
       });
     }
 
+    const transferValidation = validateWarehouseTransfer({
+      quantity: qty,
+      productQuantity: product.quantity,
+      fromWarehouseId,
+      toWarehouseId,
+      productWarehouseId: product.warehouseId,
+    });
+    if (transferValidation) {
+      return res.status(400).json({
+        success: false,
+        message: transferValidation,
+      });
+    }
+
+    const involvesWarehouse = Boolean(fromWarehouseId || toWarehouseId);
     const transfer = await StockTransfer.create({
       product: product._id,
       fromLocation: from,
@@ -113,13 +129,30 @@ async function createStockTransfer(req, res, next) {
       fromWarehouse: fromWarehouseId || null,
       toWarehouse: toWarehouseId || null,
       quantity: qty,
-      status: 'COMPLETED',
+      status: involvesWarehouse ? 'PENDING' : 'COMPLETED',
       notes: notes ? String(notes).trim() : '',
     });
 
-    if (toWarehouseId) {
-      product.warehouseId = toWarehouseId;
-      await product.save();
+    if (involvesWarehouse) {
+      const movedProduct = await Product.findOneAndUpdate(
+        {
+          _id: product._id,
+          quantity: product.quantity,
+          warehouseId: product.warehouseId || null,
+        },
+        { $set: { warehouseId: toWarehouseId || null } },
+        { new: true }
+      );
+      if (!movedProduct) {
+        await StockTransfer.findByIdAndDelete(transfer._id);
+        return res.status(409).json({
+          success: false,
+          message: 'Product inventory changed during transfer. Refresh and try again.',
+        });
+      }
+      Object.assign(product, movedProduct.toObject());
+      transfer.status = 'COMPLETED';
+      await transfer.save();
     }
 
     await StockTransaction.create({

@@ -11,7 +11,50 @@ const {
 } = require('../src/utils/authUtils');
 const { createRateLimiter } = require('../src/middleware/securityMiddleware');
 const { buildGoodsReceiptPlan } = require('../src/utils/goodsReceiptUtils');
+const { validateWarehouseTransfer } = require('../src/utils/warehouseTransferValidation');
 const { validateStockAdjustment, getAvailableQuantity } = require('../src/utils/stockValidation');
+
+test('warehouse transfers require the assigned source warehouse', () => {
+  const result = validateWarehouseTransfer({
+    quantity: 10,
+    productQuantity: 10,
+    fromWarehouseId: '507f1f77bcf86cd799439011',
+    toWarehouseId: '507f1f77bcf86cd799439012',
+    productWarehouseId: '507f1f77bcf86cd799439013',
+  });
+  assert.match(result, /does not match/);
+});
+
+test('warehouse transfers require the full product quantity for single-warehouse records', () => {
+  const result = validateWarehouseTransfer({
+    quantity: 4,
+    productQuantity: 10,
+    fromWarehouseId: '507f1f77bcf86cd799439011',
+    toWarehouseId: '507f1f77bcf86cd799439012',
+    productWarehouseId: '507f1f77bcf86cd799439011',
+  });
+  assert.match(result, /full available quantity/);
+});
+
+test('valid full warehouse transfers pass validation', () => {
+  assert.equal(validateWarehouseTransfer({
+    quantity: 10,
+    productQuantity: 10,
+    fromWarehouseId: '507f1f77bcf86cd799439011',
+    toWarehouseId: '507f1f77bcf86cd799439012',
+    productWarehouseId: '507f1f77bcf86cd799439011',
+  }), null);
+});
+
+test('custom-location transfers can remain partial without warehouse reassignment', () => {
+  assert.equal(validateWarehouseTransfer({
+    quantity: 3,
+    productQuantity: 10,
+    fromWarehouseId: null,
+    toWarehouseId: null,
+    productWarehouseId: null,
+  }), null);
+});
 
 test('available stock excludes quantities reserved for orders', () => {
   assert.equal(getAvailableQuantity(12, 5), 7);
