@@ -78,3 +78,14 @@ jobs:
         run: docker build -t inventory-backend:ci ./backend
       - name: Build frontend image
         run: docker build --build-arg VITE_API_URL=http://localhost:5000 -t inventory-frontend:ci ./frontend
+
+  backup-script-validation:
+    name: Validate database backup scripts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Check shell syntax
+        run: |
+          bash -n scripts/backup-db.sh
+          bash -n scripts/restore-db.sh
