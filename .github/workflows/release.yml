@@ -1,0 +1,15 @@
+name: Release Validation
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Run full application validation
+    uses: ./.github/workflows/application-ci.yml
