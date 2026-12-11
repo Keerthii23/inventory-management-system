@@ -3,6 +3,7 @@ const Supplier = require('../models/Supplier');
 const Warehouse = require('../models/Warehouse');
 const { recordAudit } = require('../utils/auditHelper');
 const { escapeRegex, isValidObjectId } = require('../utils/validators');
+const { validateProductPriceRange } = require('../utils/productQueryValidation');
 
 async function resolveWarehouseFields(body) {
   if (!body.warehouseId) return { warehouseId: null };
@@ -101,6 +102,11 @@ async function getProducts(req, res, next) {
       sortBy,
       sortOrder,
     } = req.query;
+    const priceRangeError = validateProductPriceRange({ minPrice, maxPrice });
+    if (priceRangeError) {
+      return res.status(400).json({ success: false, message: priceRangeError });
+    }
+
     const filter = {};
 
     if (search && String(search).trim()) {
