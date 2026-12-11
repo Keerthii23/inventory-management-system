@@ -9,9 +9,52 @@ const Supplier = require('../models/Supplier');
  */
 async function getDashboardSummary(req, res, next) {
   try {
-    const [products, totalCategories, totalSuppliers, recentTransactions] =
+    const [inventoryResults, totalCategories, totalSuppliers, recentTransactions] =
       await Promise.all([
-        Product.find().lean(),
+        Product.aggregate([
+          {
+            $facet: {
+              summary: [
+                {
+                  $group: {
+                    _id: null,
+                    totalProducts: { $sum: 1 },
+                    lowStockCount: {
+                      $sum: {
+                        $cond: [
+                          { $lte: ['$quantity', { $ifNull: ['$reorderLevel', 10] }] },
+                          1,
+                          0,
+                        ],
+                      },
+                    },
+                    outOfStockCount: {
+                      $sum: { $cond: [{ $lte: ['$quantity', 0] }, 1, 0] },
+                    },
+                    totalInventoryValue: {
+                      $sum: {
+                        $multiply: [
+                          { $ifNull: ['$price', 0] },
+                          { $ifNull: ['$quantity', 0] },
+                        ],
+                      },
+                    },
+                  },
+                },
+              ],
+              categories: [
+                {
+                  $group: {
+                    _id: { $ifNull: ['$category', 'Uncategorized'] },
+                    count: { $sum: 1 },
+                  },
+                },
+                { $sort: { count: -1, _id: 1 } },
+                { $limit: 5 },
+              ],
+            },
+          },
+        ]),
         Category.countDocuments(),
         Supplier.countDocuments(),
         StockTransaction.find()
@@ -21,30 +64,20 @@ async function getDashboardSummary(req, res, next) {
           .lean(),
       ]);
 
-    const totalProducts = products.length;
-    let lowStockCount = 0;
-    let outOfStockCount = 0;
-    let totalInventoryValue = 0;
-    const categoryMap = {};
-
-    for (const p of products) {
-      if (p.quantity <= 0) outOfStockCount += 1;
-      if (p.quantity <= (p.reorderLevel ?? 10)) lowStockCount += 1;
-      totalInventoryValue += (p.price || 0) * (p.quantity || 0);
-
-      const cat = p.category || 'Uncategorized';
-      categoryMap[cat] = (categoryMap[cat] || 0) + 1;
-    }
-
-    const categoryDistribution = Object.entries(categoryMap)
-      .map(([category, count]) => ({
-        category,
-        count,
-        percentage:
-          totalProducts > 0 ? Math.round((count / totalProducts) * 100) : 0,
-      }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 5);
+    const inventory = inventoryResults[0] || {};
+    const summary = (inventory.summary || [])[0] || {
+      totalProducts: 0,
+      lowStockCount: 0,
+      outOfStockCount: 0,
+      totalInventoryValue: 0,
+    };
+    const totalProducts = summary.totalProducts || 0;
+    const categoryDistribution = (inventory.categories || []).map((item) => ({
+      category: item._id,
+      count: item.count,
+      percentage:
+        totalProducts > 0 ? Math.round((item.count / totalProducts) * 100) : 0,
+    }));
 
     return res.status(200).json({
       success: true,
@@ -52,9 +85,9 @@ async function getDashboardSummary(req, res, next) {
         totalProducts,
         totalCategories,
         totalSuppliers,
-        lowStockCount,
-        outOfStockCount,
-        totalInventoryValue,
+        lowStockCount: summary.lowStockCount || 0,
+        outOfStockCount: summary.outOfStockCount || 0,
+        totalInventoryValue: summary.totalInventoryValue || 0,
         categoryDistribution,
         recentTransactions,
       },
