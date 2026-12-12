@@ -1,24 +1,16 @@
-import { apiFetch } from '../utils/apiFetch'
+import { apiFetch, parseApiResponse } from '../utils/apiFetch'
 import { getAuthHeaders } from '../utils/authHeader'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 export async function getWarehouses() {
   const response = await apiFetch(`${API_BASE_URL}/api/warehouses`)
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to fetch warehouses')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to fetch warehouses')
 }
 
 export async function getWarehouseInventory(id) {
   const response = await apiFetch(`${API_BASE_URL}/api/warehouses/${id}/inventory`)
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to fetch warehouse inventory')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to fetch warehouse inventory')
 }
 
 export async function createWarehouse(payload) {
@@ -27,11 +19,7 @@ export async function createWarehouse(payload) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   })
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to create warehouse')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to create warehouse')
 }
 
 export async function updateWarehouse(id, payload) {
@@ -40,11 +28,7 @@ export async function updateWarehouse(id, payload) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   })
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to update warehouse')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to update warehouse')
 }
 
 export async function deleteWarehouse(id) {
@@ -52,9 +36,5 @@ export async function deleteWarehouse(id) {
     method: 'DELETE',
     headers: getAuthHeaders(),
   })
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to delete warehouse')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to delete warehouse')
 }
