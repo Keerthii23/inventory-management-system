@@ -1,14 +1,10 @@
-import { apiFetch } from '../utils/apiFetch'
+import { apiFetch, parseApiResponse } from '../utils/apiFetch'
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 export async function getPurchaseOrders(status = '') {
   const query = status ? `?status=${encodeURIComponent(status)}` : ''
   const response = await apiFetch(`${API_BASE_URL}/api/purchase-orders${query}`)
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to fetch purchase orders')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to fetch purchase orders')
 }
 
 export async function createPurchaseOrder(payload) {
@@ -17,11 +13,7 @@ export async function createPurchaseOrder(payload) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   })
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to create purchase order')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to create purchase order')
 }
 
 export async function markPurchaseOrderOrdered(id) {
@@ -29,11 +21,7 @@ export async function markPurchaseOrderOrdered(id) {
     `${API_BASE_URL}/api/purchase-orders/${id}/order`,
     { method: 'POST' }
   )
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to mark order as ordered')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to mark order as ordered')
 }
 
 export async function receivePurchaseOrder(id) {
@@ -41,11 +29,7 @@ export async function receivePurchaseOrder(id) {
     `${API_BASE_URL}/api/purchase-orders/${id}/receive`,
     { method: 'POST' }
   )
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to receive purchase order')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to receive purchase order')
 }
 
 export async function cancelPurchaseOrder(id) {
@@ -53,33 +37,21 @@ export async function cancelPurchaseOrder(id) {
     `${API_BASE_URL}/api/purchase-orders/${id}/cancel`,
     { method: 'POST' }
   )
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to cancel purchase order')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to cancel purchase order')
 }
 
 export async function getGoodsReceipts() {
   const response = await apiFetch(
     `${API_BASE_URL}/api/purchase-orders/goods-receipts`
   )
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to fetch goods receipts')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to fetch goods receipts')
 }
 
 export async function getReorderSuggestions() {
   const response = await apiFetch(
     `${API_BASE_URL}/api/purchase-orders/reorder-suggestions`
   )
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to fetch reorder suggestions')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to fetch reorder suggestions')
 }
 
 export async function createGoodsReceipt(orderId, payload) {
@@ -91,9 +63,5 @@ export async function createGoodsReceipt(orderId, payload) {
       body: JSON.stringify(payload),
     }
   )
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to record goods receipt')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to record goods receipt')
 }
