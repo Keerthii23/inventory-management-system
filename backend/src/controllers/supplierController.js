@@ -1,3 +1,4 @@
+const { sendDuplicateKeyConflict } = require('../utils/errorResponses');
 const Product = require('../models/Product');
 const PurchaseOrder = require('../models/PurchaseOrder');
 const Supplier = require('../models/Supplier');
@@ -118,12 +119,7 @@ async function createSupplier(req, res, next) {
       data: supplier,
     });
   } catch (error) {
-    if (error.code === 11000) {
-      return res.status(409).json({
-        success: false,
-        message: 'A supplier with this name already exists',
-      });
-    }
+    if (sendDuplicateKeyConflict(res, error, 'A supplier with this name already exists')) return;
     return next(error);
   }
 }
@@ -186,12 +182,7 @@ async function updateSupplier(req, res, next) {
       data: supplier,
     });
   } catch (error) {
-    if (error.code === 11000) {
-      return res.status(409).json({
-        success: false,
-        message: 'A supplier with this name already exists',
-      });
-    }
+    if (sendDuplicateKeyConflict(res, error, 'A supplier with this name already exists')) return;
     return next(error);
   }
 }

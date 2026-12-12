@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const { sendDuplicateKeyConflict } = require('../utils/errorResponses');
 const GoodsReceipt = require('../models/GoodsReceipt');
 const Product = require('../models/Product');
 const PurchaseOrder = require('../models/PurchaseOrder');
@@ -6,10 +6,7 @@ const StockTransaction = require('../models/StockTransaction');
 const Supplier = require('../models/Supplier');
 const { recordAudit } = require('../utils/auditHelper');
 const { buildGoodsReceiptPlan } = require('../utils/goodsReceiptUtils');
-
-function isValidObjectId(id) {
-  return mongoose.Types.ObjectId.isValid(id);
-}
+const { isValidObjectId } = require('../utils/validators');
 
 /**
  * @desc    Get all purchase orders
@@ -130,12 +127,7 @@ async function createPurchaseOrder(req, res, next) {
       data: populated,
     });
   } catch (error) {
-    if (error.code === 11000) {
-      return res.status(409).json({
-        success: false,
-        message: 'A purchase order with this order number already exists',
-      });
-    }
+    if (sendDuplicateKeyConflict(res, error, 'A purchase order with this order number already exists')) return;
     return next(error);
   }
 }

@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const { isValidObjectId } = require('../utils/validators');
 const Notification = require('../models/Notification');
 const Product = require('../models/Product');
 
@@ -57,7 +57,7 @@ async function syncAlerts(req, res, next) {
 
 async function markAsRead(req, res, next) {
   try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    if (!isValidObjectId(req.params.id)) {
       return res.status(400).json({ success: false, message: 'Invalid ID' });
     }
     const notification = await Notification.findByIdAndUpdate(

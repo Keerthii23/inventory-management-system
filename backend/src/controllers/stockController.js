@@ -1,9 +1,9 @@
-const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const StockTransaction = require('../models/StockTransaction');
 const { recordAudit } = require('../utils/auditHelper');
 const { triggerLowStockAlertIfNeeded } = require('../utils/notificationHelper');
 const { validateStockAdjustment, getAvailableQuantity } = require('../utils/stockValidation');
+const { isValidObjectId } = require('../utils/validators');
 
 /**
  * @desc    Increase product stock (Stock In)
@@ -13,7 +13,7 @@ async function stockIn(req, res, next) {
   try {
     const { productId, quantity, reference, notes } = req.body;
 
-    if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
+    if (!isValidObjectId(productId)) {
       return res.status(400).json({
         success: false,
         message: 'Valid product ID is required',
@@ -124,7 +124,7 @@ async function adjustStock(req, res, next) {
   try {
     const { productId, newQuantity, reason, notes } = req.body;
 
-    if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
+    if (!isValidObjectId(productId)) {
       return res.status(400).json({
         success: false,
         message: 'Valid product ID is required',
@@ -229,7 +229,7 @@ async function stockOut(req, res, next) {
   try {
     const { productId, quantity, reference, notes } = req.body;
 
-    if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
+    if (!isValidObjectId(productId)) {
       return res.status(400).json({
         success: false,
         message: 'Valid product ID is required',

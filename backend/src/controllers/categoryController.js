@@ -1,3 +1,4 @@
+const { sendDuplicateKeyConflict } = require('../utils/errorResponses');
 const Category = require('../models/Category');
 const Product = require('../models/Product');
 const { recordAudit } = require('../utils/auditHelper');
@@ -97,12 +98,7 @@ async function createCategory(req, res, next) {
       data: category,
     });
   } catch (error) {
-    if (error.code === 11000) {
-      return res.status(409).json({
-        success: false,
-        message: 'A category with this name already exists',
-      });
-    }
+    if (sendDuplicateKeyConflict(res, error, 'A category with this name already exists')) return;
     return next(error);
   }
 }
@@ -165,12 +161,7 @@ async function updateCategory(req, res, next) {
       data: existingCategory,
     });
   } catch (error) {
-    if (error.code === 11000) {
-      return res.status(409).json({
-        success: false,
-        message: 'A category with this name already exists',
-      });
-    }
+    if (sendDuplicateKeyConflict(res, error, 'A category with this name already exists')) return;
     return next(error);
   }
 }

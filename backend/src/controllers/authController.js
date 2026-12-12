@@ -1,3 +1,4 @@
+const { sendDuplicateKeyConflict } = require('../utils/errorResponses');
 const User = require('../models/User');
 const { hashPassword, verifyPassword, signToken } = require('../utils/authUtils');
 const { isValidObjectId, isValidEmail } = require('../utils/validators');
@@ -49,12 +50,7 @@ async function register(req, res, next) {
       },
     });
   } catch (error) {
-    if (error.code === 11000) {
-      return res.status(409).json({
-        success: false,
-        message: 'An account with this email already exists',
-      });
-    }
+    if (sendDuplicateKeyConflict(res, error, 'An account with this email already exists')) return;
     return next(error);
   }
 }

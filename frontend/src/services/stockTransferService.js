@@ -1,13 +1,10 @@
-import { apiFetch } from '../utils/apiFetch'
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+import { API_BASE_URL } from '../config/api'
+import { apiFetch, parseApiResponse } from '../utils/apiFetch'
+
 
 export async function getStockTransfers() {
   const response = await apiFetch(`${API_BASE_URL}/api/stock-transfers`)
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to fetch stock transfers')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to fetch stock transfers')
 }
 
 export async function createStockTransfer(payload) {
@@ -16,9 +13,5 @@ export async function createStockTransfer(payload) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   })
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to create stock transfer')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to create stock transfer')
 }
