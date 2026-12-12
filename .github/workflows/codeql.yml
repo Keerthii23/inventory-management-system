@@ -2,9 +2,9 @@ name: CodeQL Security Analysis
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/initial-project-setup]
   pull_request:
-    branches: [main]
+    branches: [main, feat/initial-project-setup]
   schedule:
     - cron: '17 3 * * 1'
 
