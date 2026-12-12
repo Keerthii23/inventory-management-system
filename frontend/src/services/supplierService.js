@@ -1,24 +1,17 @@
-import { apiFetch } from '../utils/apiFetch'
+import { API_BASE_URL } from '../config/api'
+import { apiFetch, parseApiResponse } from '../utils/apiFetch'
 import { getAuthHeaders } from '../utils/authHeader'
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+
 
 export async function getSuppliers() {
   const response = await apiFetch(`${API_BASE_URL}/api/suppliers`)
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to fetch suppliers')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to fetch suppliers')
 }
 
 export async function getSupplierById(id) {
   const response = await apiFetch(`${API_BASE_URL}/api/suppliers/${id}`)
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to fetch supplier')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to fetch supplier')
 }
 
 export async function createSupplier(payload) {
@@ -27,11 +20,7 @@ export async function createSupplier(payload) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   })
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to create supplier')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to create supplier')
 }
 
 export async function updateSupplier(id, payload) {
@@ -40,11 +29,7 @@ export async function updateSupplier(id, payload) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   })
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to update supplier')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to update supplier')
 }
 
 export async function deleteSupplier(id) {
@@ -52,9 +37,5 @@ export async function deleteSupplier(id) {
     method: 'DELETE',
     headers: getAuthHeaders(),
   })
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to delete supplier')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to delete supplier')
 }

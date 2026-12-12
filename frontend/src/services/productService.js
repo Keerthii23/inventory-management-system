@@ -1,7 +1,8 @@
-import { apiFetch } from '../utils/apiFetch'
+import { API_BASE_URL } from '../config/api'
+import { apiFetch, parseApiResponse } from '../utils/apiFetch'
 import { getAuthHeaders } from '../utils/authHeader'
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+
 
 export async function getProducts(filters = {}) {
   const params = new URLSearchParams()
@@ -23,48 +24,24 @@ export async function getProducts(filters = {}) {
   const query = params.toString() ? `?${params.toString()}` : ''
 
   const response = await apiFetch(`${API_BASE_URL}/api/products${query}`)
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to fetch products')
-  }
-
-  return data
+  return parseApiResponse(response, 'Failed to fetch products')
 }
 
 export async function getLowStockProducts() {
   const response = await apiFetch(`${API_BASE_URL}/api/products/low-stock`)
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to fetch low-stock products')
-  }
-
-  return data
+  return parseApiResponse(response, 'Failed to fetch low-stock products')
 }
 
 export async function getExpiringProducts(days = 30) {
   const response = await apiFetch(
     `${API_BASE_URL}/api/products/expiring?days=${encodeURIComponent(days)}`
   )
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to fetch expiring products')
-  }
-
-  return data
+  return parseApiResponse(response, 'Failed to fetch expiring products')
 }
 
 export async function getProductById(id) {
   const response = await apiFetch(`${API_BASE_URL}/api/products/${id}`)
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to fetch product')
-  }
-
-  return data
+  return parseApiResponse(response, 'Failed to fetch product')
 }
 
 export async function addProduct(productData) {
@@ -76,13 +53,7 @@ export async function addProduct(productData) {
     body: JSON.stringify(productData),
   })
 
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to add product')
-  }
-
-  return data
+  return parseApiResponse(response, 'Failed to add product')
 }
 
 export async function updateProduct(id, productData) {
@@ -94,13 +65,7 @@ export async function updateProduct(id, productData) {
     body: JSON.stringify(productData),
   })
 
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to update product')
-  }
-
-  return data
+  return parseApiResponse(response, 'Failed to update product')
 }
 
 export async function deleteProduct(id) {
@@ -109,13 +74,7 @@ export async function deleteProduct(id) {
     headers: getAuthHeaders(),
   })
 
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to delete product')
-  }
-
-  return data
+  return parseApiResponse(response, 'Failed to delete product')
 }
 
 export async function bulkImportProducts(products) {
@@ -124,7 +83,5 @@ export async function bulkImportProducts(products) {
     headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({ products }),
   })
-  const data = await response.json()
-  if (!response.ok) throw new Error(data.message || 'Failed to import products')
-  return data
+  return parseApiResponse(response, 'Failed to import products')
 }
