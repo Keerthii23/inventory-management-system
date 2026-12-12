@@ -1,7 +1,8 @@
+import { API_BASE_URL } from '../config/api'
 import { apiFetch, parseApiResponse } from '../utils/apiFetch'
 import { getAuthHeaders } from '../utils/authHeader'
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+
 
 export async function getWarehouses() {
   const response = await apiFetch(`${API_BASE_URL}/api/warehouses`)
