@@ -24,7 +24,7 @@ const AuditLog = require('../src/models/AuditLog');
 const { getAllowedOrigins, isOriginAllowed, validateRuntimeConfig } = require('../src/utils/runtimeConfig');
 const { validateStockAdjustment, getAvailableQuantity } = require('../src/utils/stockValidation');
 const { isValidObjectId } = require('../src/utils/validators');
-const { sendDuplicateKeyConflict } = require('../src/utils/errorResponses');
+const { sendDuplicateKeyConflict, sendValidationError } = require('../src/utils/errorResponses');
 
 test('shared ObjectId validator rejects empty and malformed identifiers', () => {
   assert.equal(isValidObjectId('507f1f77bcf86cd799439011'), true);
@@ -67,6 +67,44 @@ test('duplicate-key response helper leaves unrelated errors for middleware', () 
   };
 
   assert.equal(sendDuplicateKeyConflict(response, new Error('Database unavailable'), 'Conflict'), false);
+});
+
+
+test('validation error helper formats model validation messages consistently', () => {
+  let statusCode;
+  let responseBody;
+  const response = {
+    status(code) {
+      statusCode = code;
+      return {
+        json(body) {
+          responseBody = body;
+        },
+      };
+    },
+  };
+
+  assert.equal(sendValidationError(response, {
+    name: 'ValidationError',
+    errors: {
+      name: { message: 'Name is required' },
+      price: { message: 'Price must be positive' },
+    },
+  }), true);
+  assert.equal(statusCode, 400);
+  assert.deepEqual(responseBody, {
+    success: false,
+    message: 'Name is required, Price must be positive',
+  });
+});
+
+test('validation error helper ignores errors of other types', () => {
+  const response = {
+    status() {
+      throw new Error('Unexpected response for a non-validation error');
+    },
+  };
+  assert.equal(sendValidationError(response, new Error('Database unavailable')), false);
 });
 
 test('CSV cells neutralize spreadsheet formulas and preserve CSV quoting', () => {
