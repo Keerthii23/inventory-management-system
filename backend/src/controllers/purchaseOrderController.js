@@ -1,4 +1,3 @@
-const mongoose = require('mongoose');
 const GoodsReceipt = require('../models/GoodsReceipt');
 const Product = require('../models/Product');
 const PurchaseOrder = require('../models/PurchaseOrder');
@@ -6,10 +5,7 @@ const StockTransaction = require('../models/StockTransaction');
 const Supplier = require('../models/Supplier');
 const { recordAudit } = require('../utils/auditHelper');
 const { buildGoodsReceiptPlan } = require('../utils/goodsReceiptUtils');
-
-function isValidObjectId(id) {
-  return mongoose.Types.ObjectId.isValid(id);
-}
+const { isValidObjectId } = require('../utils/validators');
 
 /**
  * @desc    Get all purchase orders
