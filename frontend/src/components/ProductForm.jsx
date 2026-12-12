@@ -1,5 +1,18 @@
 import { Link } from 'react-router-dom'
 
+function getSafeImageUrl(value) {
+  if (typeof value !== 'string' || !value.trim()) return ''
+
+  try {
+    const parsedUrl = new URL(value.trim())
+    return parsedUrl.protocol === 'https:' || parsedUrl.protocol === 'http:'
+      ? parsedUrl.href
+      : ''
+  } catch {
+    return ''
+  }
+}
+
 function ProductForm({
   mode,
   formData,
@@ -13,6 +26,7 @@ function ProductForm({
   successMessage,
 }) {
   const isEditing = mode === 'edit'
+  const previewImageUrl = getSafeImageUrl(formData.imageUrl)
 
   return (
     <div className="card form-card">
@@ -248,9 +262,9 @@ function ProductForm({
               value={formData.imageUrl}
               onChange={onChange}
             />
-            {formData.imageUrl.trim() && (
+            {previewImageUrl && (
               <img
-                src={formData.imageUrl.trim()}
+                src={previewImageUrl}
                 alt="Product preview"
                 style={{
                   marginTop: '8px',
