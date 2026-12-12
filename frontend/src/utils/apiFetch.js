@@ -1,5 +1,7 @@
+import { getAuthToken } from './authHeader'
+
 export async function apiFetch(url, options = {}) {
-  const token = localStorage.getItem('ims_token')
+  const token = getAuthToken()
   const headers = new Headers(options.headers || {})
 
   if (token && !headers.has('Authorization')) {
