@@ -1,15 +1,11 @@
-import { apiFetch } from '../utils/apiFetch'
+import { apiFetch, parseApiResponse } from '../utils/apiFetch'
 import { getAuthHeaders } from '../utils/authHeader'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 export async function getCategories() {
   const response = await apiFetch(`${API_BASE_URL}/api/categories`)
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to fetch categories')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to fetch categories')
 }
 
 export async function createCategory(payload) {
@@ -18,11 +14,7 @@ export async function createCategory(payload) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   })
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to create category')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to create category')
 }
 
 export async function updateCategory(id, payload) {
@@ -31,11 +23,7 @@ export async function updateCategory(id, payload) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   })
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to update category')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to update category')
 }
 
 export async function deleteCategory(id) {
@@ -43,9 +31,5 @@ export async function deleteCategory(id) {
     method: 'DELETE',
     headers: getAuthHeaders(),
   })
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to delete category')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to delete category')
 }
