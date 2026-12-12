@@ -1,9 +1,9 @@
-const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const ReturnRecord = require('../models/ReturnRecord');
 const StockTransaction = require('../models/StockTransaction');
 const { triggerLowStockAlertIfNeeded } = require('../utils/notificationHelper');
 const { getAvailableQuantity } = require('../utils/stockValidation');
+const { isValidObjectId } = require('../utils/validators');
 const { recordAudit } = require('../utils/auditHelper');
 
 async function getReturns(req, res, next) {
@@ -24,7 +24,7 @@ async function getReturns(req, res, next) {
 async function createReturn(req, res, next) {
   try {
     const { productId, type, quantity, reason, notes } = req.body;
-    if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
+    if (!isValidObjectId(productId)) {
       return res.status(400).json({
         success: false,
         message: 'Valid product ID is required',
