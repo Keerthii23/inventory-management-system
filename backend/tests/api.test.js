@@ -2,6 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 
+process.env.JWT_SECRET ||= require('node:crypto').randomBytes(48).toString('base64url');
+
 const { app } = require('../src/server');
 const {
   hashPassword,
@@ -259,13 +261,13 @@ test('authUtils hashes and verifies passwords correctly', () => {
   assert.equal(verifyPassword('WrongPass', hash), false);
 });
 
-test('authUtils requires an explicit JWT secret in production', () => {
+test('authUtils requires an explicit JWT secret in every environment', () => {
   const previousNodeEnv = process.env.NODE_ENV;
   const previousJwtSecret = process.env.JWT_SECRET;
   try {
-    process.env.NODE_ENV = 'production';
+    process.env.NODE_ENV = 'test';
     delete process.env.JWT_SECRET;
-    assert.throws(() => signToken({ id: 'user123' }), /JWT_SECRET must be configured in production/);
+    assert.throws(() => signToken({ id: 'user123' }), /JWT_SECRET environment variable must be configured/);
   } finally {
     if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
     else process.env.NODE_ENV = previousNodeEnv;
