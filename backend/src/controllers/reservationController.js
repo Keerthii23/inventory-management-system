@@ -1,13 +1,9 @@
-const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const Reservation = require('../models/Reservation');
 const StockTransaction = require('../models/StockTransaction');
 const { recordAudit } = require('../utils/auditHelper');
 const { getReservationTransitionError } = require('../utils/reservationTransitions');
-
-function isValidObjectId(id) {
-  return mongoose.Types.ObjectId.isValid(id);
-}
+const { isValidObjectId } = require('../utils/validators');
 
 async function getReservations(req, res, next) {
   try {

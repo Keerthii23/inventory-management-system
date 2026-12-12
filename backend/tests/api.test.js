@@ -23,6 +23,14 @@ const CustomerOrder = require('../src/models/CustomerOrder');
 const AuditLog = require('../src/models/AuditLog');
 const { getAllowedOrigins, isOriginAllowed, validateRuntimeConfig } = require('../src/utils/runtimeConfig');
 const { validateStockAdjustment, getAvailableQuantity } = require('../src/utils/stockValidation');
+const { isValidObjectId } = require('../src/utils/validators');
+
+test('shared ObjectId validator rejects empty and malformed identifiers', () => {
+  assert.equal(isValidObjectId('507f1f77bcf86cd799439011'), true);
+  assert.equal(isValidObjectId('not-an-object-id'), false);
+  assert.equal(isValidObjectId(''), false);
+  assert.equal(isValidObjectId(null), false);
+});
 
 test('CSV cells neutralize spreadsheet formulas and preserve CSV quoting', () => {
   assert.equal(escapeCsvCell('=1+1'), "'=1+1");
