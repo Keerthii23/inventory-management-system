@@ -1,4 +1,4 @@
-import { apiFetch } from '../utils/apiFetch'
+import { apiFetch, parseApiResponse } from '../utils/apiFetch'
 import { getAuthHeaders } from '../utils/authHeader'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
@@ -12,13 +12,7 @@ export async function stockIn(payload) {
     body: JSON.stringify(payload),
   })
 
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to add stock')
-  }
-
-  return data
+  return parseApiResponse(response, 'Failed to add stock')
 }
 
 export async function stockOut(payload) {
@@ -30,13 +24,7 @@ export async function stockOut(payload) {
     body: JSON.stringify(payload),
   })
 
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to remove stock')
-  }
-
-  return data
+  return parseApiResponse(response, 'Failed to remove stock')
 }
 
 export async function adjustStock(payload) {
@@ -46,13 +34,7 @@ export async function adjustStock(payload) {
     body: JSON.stringify(payload),
   })
 
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to adjust stock')
-  }
-
-  return data
+  return parseApiResponse(response, 'Failed to adjust stock')
 }
 
 export async function getTransactions(type = '', page = 1, limit = 15) {
@@ -62,11 +44,5 @@ export async function getTransactions(type = '', page = 1, limit = 15) {
   if (limit) params.set('limit', limit)
   const query = params.toString() ? `?${params.toString()}` : ''
   const response = await apiFetch(`${API_BASE_URL}/api/stock/transactions${query}`)
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to fetch transactions')
-  }
-
-  return data
+  return parseApiResponse(response, 'Failed to fetch transactions')
 }
