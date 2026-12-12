@@ -1,3 +1,4 @@
+const { sendDuplicateKeyConflict } = require('../utils/errorResponses');
 const Product = require('../models/Product');
 const Supplier = require('../models/Supplier');
 const Warehouse = require('../models/Warehouse');
@@ -249,12 +250,7 @@ async function createProduct(req, res, next) {
         message: error.message,
       });
     }
-    if (error.code === 11000) {
-      return res.status(409).json({
-        success: false,
-        message: 'A product with this SKU already exists',
-      });
-    }
+    if (sendDuplicateKeyConflict(res, error, 'A product with this SKU already exists')) return;
     if (error.name === 'ValidationError') {
       const message = Object.values(error.errors)
         .map((err) => err.message)
@@ -329,12 +325,7 @@ async function updateProduct(req, res, next) {
         message: error.message,
       });
     }
-    if (error.code === 11000) {
-      return res.status(409).json({
-        success: false,
-        message: 'A product with this SKU already exists',
-      });
-    }
+    if (sendDuplicateKeyConflict(res, error, 'A product with this SKU already exists')) return;
     if (error.name === 'ValidationError') {
       const message = Object.values(error.errors)
         .map((err) => err.message)

@@ -1,3 +1,4 @@
+const { sendDuplicateKeyConflict } = require('../utils/errorResponses');
 const Product = require('../models/Product');
 const Warehouse = require('../models/Warehouse');
 const { recordAudit } = require('../utils/auditHelper');
@@ -56,12 +57,7 @@ async function createWarehouse(req, res, next) {
       data: warehouse,
     });
   } catch (error) {
-    if (error.code === 11000) {
-      return res.status(409).json({
-        success: false,
-        message: 'A warehouse with this name or code already exists',
-      });
-    }
+    if (sendDuplicateKeyConflict(res, error, 'A warehouse with this name or code already exists')) return;
     return next(error);
   }
 }
@@ -110,12 +106,7 @@ async function updateWarehouse(req, res, next) {
       data: warehouse,
     });
   } catch (error) {
-    if (error.code === 11000) {
-      return res.status(409).json({
-        success: false,
-        message: 'A warehouse with this name or code already exists',
-      });
-    }
+    if (sendDuplicateKeyConflict(res, error, 'A warehouse with this name or code already exists')) return;
     return next(error);
   }
 }
