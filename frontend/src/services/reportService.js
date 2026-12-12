@@ -1,13 +1,9 @@
-import { apiFetch } from '../utils/apiFetch'
+import { apiFetch, parseApiResponse } from '../utils/apiFetch'
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 export async function getInventoryAnalytics() {
   const response = await apiFetch(`${API_BASE_URL}/api/reports/analytics`)
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to fetch inventory analytics')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to fetch inventory analytics')
 }
 
 export async function getStockMovementReport(filters = {}) {
@@ -18,32 +14,20 @@ export async function getStockMovementReport(filters = {}) {
   const query = params.toString() ? `?${params.toString()}` : ''
 
   const response = await apiFetch(`${API_BASE_URL}/api/reports/stock-movement${query}`)
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to fetch stock movement report')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to fetch stock movement report')
 }
 
 export async function getInventoryValuationReport(category = '') {
   const query = category ? `?category=${encodeURIComponent(category)}` : ''
   const response = await apiFetch(`${API_BASE_URL}/api/reports/valuation${query}`)
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to fetch valuation report')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to fetch valuation report')
 }
 
 export async function getSupplierPerformanceReport() {
   const response = await apiFetch(
     `${API_BASE_URL}/api/reports/supplier-performance`
   )
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to fetch supplier performance')
-  }
-  return data
+  return parseApiResponse(response, 'Failed to fetch supplier performance')
 }
 
 export async function downloadInventoryCsv(category = '') {
