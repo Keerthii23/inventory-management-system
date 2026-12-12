@@ -1,11 +1,9 @@
-import { apiFetch } from '../utils/apiFetch'
+import { apiFetch, parseApiResponse } from '../utils/apiFetch'
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 
 export async function getReservations() {
   const response = await apiFetch(`${API_BASE_URL}/api/reservations`)
-  const data = await response.json()
-  if (!response.ok) throw new Error(data.message || 'Failed to fetch reservations')
-  return data
+  return parseApiResponse(response, 'Failed to fetch reservations')
 }
 
 export async function createReservation(payload) {
@@ -14,25 +12,19 @@ export async function createReservation(payload) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   })
-  const data = await response.json()
-  if (!response.ok) throw new Error(data.message || 'Failed to create reservation')
-  return data
+  return parseApiResponse(response, 'Failed to create reservation')
 }
 
 export async function releaseReservation(id) {
   const response = await apiFetch(`${API_BASE_URL}/api/reservations/${id}/release`, {
     method: 'POST',
   })
-  const data = await response.json()
-  if (!response.ok) throw new Error(data.message || 'Failed to release reservation')
-  return data
+  return parseApiResponse(response, 'Failed to release reservation')
 }
 
 export async function fulfillReservation(id) {
   const response = await apiFetch(`${API_BASE_URL}/api/reservations/${id}/fulfill`, {
     method: 'POST',
   })
-  const data = await response.json()
-  if (!response.ok) throw new Error(data.message || 'Failed to fulfill reservation')
-  return data
+  return parseApiResponse(response, 'Failed to fulfill reservation')
 }
