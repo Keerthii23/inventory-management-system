@@ -3,9 +3,9 @@ name: Application CI
 on:
   workflow_call:
   pull_request:
-    branches: [main]
+    branches: [main, feat/initial-project-setup]
   push:
-    branches: [main]
+    branches: [main, feat/initial-project-setup]
 
 permissions:
   contents: read
