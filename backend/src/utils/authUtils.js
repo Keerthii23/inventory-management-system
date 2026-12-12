@@ -3,11 +3,11 @@ const crypto = require('crypto');
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 
 function getSecret() {
-  if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('JWT_SECRET must be configured in production');
+  const secret = process.env.JWT_SECRET;
+  if (typeof secret !== 'string' || !secret.trim()) {
+    throw new Error('JWT_SECRET environment variable must be configured');
   }
-  return 'ims-dev-secret-change-in-production';
+  return secret;
 }
 
 function hashPassword(password) {
