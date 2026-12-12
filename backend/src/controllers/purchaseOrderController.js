@@ -1,3 +1,4 @@
+const { sendDuplicateKeyConflict } = require('../utils/errorResponses');
 const GoodsReceipt = require('../models/GoodsReceipt');
 const Product = require('../models/Product');
 const PurchaseOrder = require('../models/PurchaseOrder');
@@ -126,12 +127,7 @@ async function createPurchaseOrder(req, res, next) {
       data: populated,
     });
   } catch (error) {
-    if (error.code === 11000) {
-      return res.status(409).json({
-        success: false,
-        message: 'A purchase order with this order number already exists',
-      });
-    }
+    if (sendDuplicateKeyConflict(res, error, 'A purchase order with this order number already exists')) return;
     return next(error);
   }
 }
