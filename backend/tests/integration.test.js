@@ -3,6 +3,8 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const mongoose = require('mongoose');
 
+process.env.JWT_SECRET ||= require('node:crypto').randomBytes(48).toString('base64url');
+
 const { app } = require('../src/server');
 const User = require('../src/models/User');
 const Product = require('../src/models/Product');
