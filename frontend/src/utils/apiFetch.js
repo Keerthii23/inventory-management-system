@@ -14,3 +14,15 @@ export async function apiFetch(url, options = {}) {
 
   return response
 }
+
+export async function parseApiResponse(response, fallbackMessage = 'Request failed') {
+  const data = await response.json()
+
+  if (!response.ok) {
+    const error = new Error(data.message || fallbackMessage)
+    error.status = response.status
+    throw error
+  }
+
+  return data
+}
